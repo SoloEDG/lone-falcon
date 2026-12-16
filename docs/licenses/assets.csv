@@ -1,0 +1,2 @@
+asset_id,path,creator,source_url,license,commercial_scope,modification_rights,proof_id,verified_at
+wechat-sdk,client/Packages/manifest.json,wechat-miniprogram,https://github.com/wechat-miniprogram/minigame-tuanjie-transform-sdk/blob/915d4bf4f60ef0cd1c29316a8d67257185d609a7/LICENSE,MIT,SDK仓库许可范围内须保留版权与许可声明,允许,915d4bf4f60ef0cd1c29316a8d67257185d609a7,2026-12-16
