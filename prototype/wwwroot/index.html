@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>孤隼 · 末班车</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main id="hud" hidden>
+      <section id="objective"><b>黄沙边境</b><span id="task"></span></section>
+      <button id="pause" aria-label="暂停">Ⅱ</button>
+      <div id="stick"><i></i></div>
+      <button id="pose">姿态</button><button id="action" hidden>翻越</button>
+      <div id="scopeview" hidden>
+        <div id="targets"></div>
+        <div id="reticle">+</div>
+        <div id="match"></div>
+      </div>
+      <button id="scope">开镜</button>
+      <div id="hint"></div>
+      <div id="markers"></div>
+    </main>
+    <div id="replay" hidden>站台供电恢复　·　救援车已抵达 <button id="skip">跳过</button></div>
+    <aside id="sheet" class="brief">
+      <span id="version">D01　/　ANDROID　0.5.1α</span>
+      <div class="panel">
+        <small>◢◢　LONE FALCON　 /　D01</small>
+        <h1 id="title">末班车</h1>
+        <div id="copy">正在启动离线场景…</div>
+        <nav id="choices"></nav>
+      </div>
+    </aside>
+    <script type="importmap">{"imports":{"three":"./three.js"}}</script>
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script type="module">
+      try {
+        await Blazor.start();
+        await import('./game.js');
+      } catch (error) {
+        document.querySelector('#copy').textContent =
+          '启动失败，请检查系统 WebView 和 WebGL 2 支持。' + error;
+        console.error(error);
+      }
+    </script>
+  </body>
+</html>

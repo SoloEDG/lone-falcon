@@ -11,6 +11,7 @@
     <PackageReference Include="NUnit" Version="3.14.0"/>
     <PackageReference Include="NUnit3TestAdapter" Version="5.0.0"/>
     <Compile Include="../../client/Assets/Falcon/Platform/Core/**/*.cs"/>
+    <Compile Include="../../client/Assets/Falcon/Domain/**/*.cs"/>
     <Compile Include="../../client/Assets/Falcon/Tests/EditMode/**/*.cs"/>
   </ItemGroup>
 </Project>

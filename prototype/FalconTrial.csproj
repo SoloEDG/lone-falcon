@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <BlazorEnableCompression>false</BlazorEnableCompression>
+    <DebugType>none</DebugType>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.29" />
+    <Compile Include="../client/Assets/Falcon/Domain/*.cs" />
+    <Content Include="node_modules/three/build/three.module.js" Link="wwwroot/three.js" />
+    <Content Include="node_modules/three/examples/jsm/loaders/GLTFLoader.js" Link="wwwroot/addons/loaders/GLTFLoader.js" />
+    <Content Include="node_modules/three/examples/jsm/utils/BufferGeometryUtils.js" Link="wwwroot/addons/utils/BufferGeometryUtils.js" />
+    <Content Include="node_modules/three/examples/jsm/utils/SkeletonUtils.js" Link="wwwroot/addons/utils/SkeletonUtils.js" />
+    <Content Include="node_modules/three/LICENSE" Link="wwwroot/THREE-LICENSE.txt" />
+  </ItemGroup>
+</Project>

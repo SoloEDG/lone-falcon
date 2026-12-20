@@ -17,3 +17,6 @@ project.private.config.json
 .env
 *.key
 *.p12
+/prototype/bin/
+/prototype/obj/
+/prototype/node_modules/

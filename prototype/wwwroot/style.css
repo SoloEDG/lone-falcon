@@ -1,0 +1,366 @@
+* {
+  box-sizing: border-box;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #152833;
+  color: ivory;
+  font:
+    500 clamp(13px, 3.3vh, 22px) / 1.55 system-ui,
+    sans-serif;
+}
+canvas,
+main,
+aside {
+  position: fixed;
+  inset: 0;
+}
+button {
+  background: #152833ce;
+  color: white;
+  border: 1px solid #ffffff60;
+  border-radius: 4px;
+  font: bold 1em system-ui;
+  min-width: 3em;
+  min-height: 2.85em;
+  padding: 0.45em 1.1em;
+  cursor: pointer;
+}
+button:active {
+  background: #476676;
+}
+aside {
+  display: flex;
+  align-items: center;
+  padding: 3vh 7vw;
+  background: linear-gradient(90deg, #0d1d29f7 0, #152533db 29%, #15253335 64%, transparent);
+  overflow: auto;
+}
+.panel {
+  width: min(64vw, 34em);
+}
+small,
+b {
+  color: #ffcb68;
+  font-weight: 750;
+  letter-spacing: 0.15em;
+}
+h1 {
+  font-size: clamp(30px, 10vh, 74px);
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  margin: 3vh 0;
+  color: #fff9e9;
+}
+#copy {
+  white-space: pre-line;
+  max-width: 28em;
+  text-shadow: 0 1px 4px #122639;
+  color: #fffbf2;
+}
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55em;
+  margin-top: 5vh;
+}
+nav button:first-child,
+#action {
+  color: #202931;
+  background: #ffc25e;
+  border-color: #ffc25e;
+}
+#objective {
+  position: absolute;
+  top: 5%;
+  left: 4%;
+  border-left: 0.23em solid #fcb854;
+  padding: 0.45em 1.15em;
+  background: linear-gradient(90deg, #112431dd, #0b1e2b77 80%, transparent);
+  padding-right: 3em;
+  pointer-events: none;
+}
+#task {
+  display: block;
+}
+main button,
+#stick {
+  position: absolute;
+  border-radius: 50%;
+  width: 4.4em;
+  height: 4.4em;
+  padding: 0;
+}
+#pause {
+  top: 5%;
+  right: 5%;
+  height: 3em;
+  width: 3em;
+}
+#stick {
+  bottom: 8%;
+  left: 7%;
+  height: 7.8em;
+  width: 7.8em;
+  background: #19344652;
+  border: 2px solid #fff9;
+  display: grid;
+  place-items: center;
+}
+#stick i {
+  width: 45%;
+  height: 45%;
+  border-radius: 50%;
+  background: #fffa;
+  border: 1px solid white;
+  box-shadow: 0 2px 16px #101c2566;
+}
+#pose {
+  bottom: 7%;
+  right: 6%;
+}
+#action {
+  bottom: 9%;
+  right: calc(6% + 5.3em);
+  width: auto;
+  border-radius: 3em;
+  padding: 0 1.4em;
+  height: 3.45em;
+}
+#hint {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #13263ad1;
+  border-radius: 0.25em;
+  padding: 0.4em 1em;
+  pointer-events: none;
+}
+#hint:empty {
+  display: none;
+}
+#markers {
+  pointer-events: none;
+}
+.tag {
+  position: fixed;
+  transform: translate(-50%, -100%);
+  background: #102b39dc;
+  border: 1px solid #ffeecc64;
+  white-space: nowrap;
+  padding: 0.24em 0.8em;
+  border-radius: 0.2em;
+  font-size: 0.93em;
+}
+.tag:after {
+  content: '';
+  position: absolute;
+  top: 115%;
+  left: 50%;
+  width: 0.57em;
+  height: 0.57em;
+  background: #ffca60;
+  border: 2px solid #fff;
+  transform: translateX(-50%) rotate(45deg);
+}
+#scope {
+  bottom: 32%;
+  right: 5%;
+  background: #17475bdb;
+}
+#scopeview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle, transparent 0 39vh, #12263477 40vh, #0a1a23dc 42vh);
+}
+#reticle {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font: 300 6vh monospace;
+  text-shadow: 0 1px 4px #111;
+}
+#targets {
+  pointer-events: none;
+}
+.slot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 11vh;
+  height: 11vh;
+  display: grid;
+  place-items: center;
+  border-radius: 12%;
+  color: #e4fbff;
+  font: bold 7vh/1 system-ui;
+  background: #102d42ef;
+  border: 2px solid #9bdbe3;
+}
+.slot.lit {
+  border-color: white;
+  background: #ffbd52;
+  color: #122431;
+  box-shadow: 0 0 0 0.45em #ffbf4a73;
+}
+#match {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 4%;
+  background: #132535e3;
+  border-bottom: 2px solid #f8bd55;
+  padding: 0.1em 0.9em;
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+#match strong {
+  font-size: 1.9em;
+  color: #ffcd76;
+}
+#replay {
+  position: absolute;
+  inset: 0;
+  border-block: 10vh solid #101e26;
+  pointer-events: none;
+  color: #ffe19a;
+  text-align: center;
+  padding-top: 72vh;
+  letter-spacing: 0.18em;
+}
+#replay button {
+  pointer-events: auto;
+  right: 4%;
+  bottom: 0;
+  position: absolute;
+}
+#action,
+#pause,
+#hint {
+  z-index: 3;
+}
+#map {
+  position: absolute;
+  left: 4%;
+  top: 25%;
+  width: 21vh;
+  height: 21vh;
+  background: #12293abd;
+  border: 1px solid #d7e6e6a1;
+  pointer-events: none;
+  border-radius: 6px;
+}
+.left #stick {
+  left: auto;
+  right: 7%;
+}
+.left #pose {
+  right: auto;
+  left: 6%;
+}
+.left #action {
+  right: auto;
+  left: calc(6% + 5.3em);
+}
+.left #scope {
+  right: auto;
+  left: 5%;
+}
+.left #map {
+  left: auto;
+  right: 5%;
+}
+#hint {
+  z-index: 4;
+  max-width: 37vw;
+  text-align: center;
+  font-size: 0.88em;
+}
+#choices button {
+  min-height: 3.05em;
+}
+#choices {
+  max-width: min(63vw, 36em);
+}
+#sheet {
+  overflow: auto;
+}
+#version {
+  position: fixed;
+  bottom: 2.8vh;
+  right: 3vw;
+  font: 600 2.4vh monospace;
+  letter-spacing: 0.14em;
+  color: #fff8e5;
+  opacity: 0.8;
+  text-shadow: 0 1px 3px #14202d;
+}
+@media (max-aspect-ratio: 3/2) {
+  .panel {
+    width: 84vw;
+  }
+  #choices {
+    max-width: 84vw;
+  }
+  h1 {
+    font-size: 7vh;
+  }
+  #sheet {
+    align-items: flex-start;
+    padding-top: 9vh;
+    background: #122235aa;
+  }
+}
+#sheet.brief {
+  isolation: isolate;
+  background: #201d1a;
+}
+.brief::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(270deg, #100f0dfc, #201913d4 32%, #281f1800 57%),
+    url(art/portrait.jpg) left 12% / cover;
+  transform: scaleX(-1);
+}
+.brief h1 {
+  font-family: 'Songti SC', 'Noto Serif CJK SC', serif;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+}
+.brief button:not(:first-child),
+main button {
+  background: #211e1aaa;
+}
+#hud {
+  background: radial-gradient(ellipse farthest-side, transparent 72%, #21110425);
+}
+#scope {
+  background: #26231fc9;
+}
+#map {
+  background: #1a1916ad;
+  width: 18.6vh;
+  height: 18.6vh;
+}
+.tag {
+  background: #201e19c9;
+  font-size: 0.86em;
+}
+#objective {
+  background: linear-gradient(90deg, #1f1d19d4, #201f1973 76%, transparent);
+}

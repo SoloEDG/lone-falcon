@@ -1,6 +1,6 @@
 {
   "name": "Falcon.Tests",
-  "references": ["Falcon.Core"],
+  "references": ["Falcon.Core", "Falcon.Domain"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"],
   "autoReferenced": false
