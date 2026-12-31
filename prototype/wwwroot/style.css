@@ -289,7 +289,7 @@ main button,
   font-size: 0.88em;
 }
 #choices button {
-  min-height: 3.05em;
+  min-height: max(44px, 3.05em);
 }
 #choices {
   max-width: min(63vw, 36em);

@@ -153,6 +153,14 @@ export function siteKit(scene, maps, workshop = false, detail = null) {
           base=mix(base,vec3(.47,.45,.415),fade);
           diffuseColor.rgb*=base*(.84+.28*grime+.18*streak-.33*splash-.29*drip);
           diffuseColor.rgb+=vec3(.082,.067,.046)*wear+vec3(.027,.016,.006)*splash;
+          if(patina) {
+            // A dry, irregular tideline where dust collects against panels.
+            float band=1.-smoothstep(.018,.23,abs(surfaceY-.11-.18*grime-.08*streak));
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.208,.105),
+              (.11*splash+.19*band)*smoothstep(.08,.39,texel.r));
+            float joint=1.-smoothstep(.012,.068,min(rim.x,rim.y));
+            diffuseColor.rgb*=1.-.13*joint*(1.-wear);
+          }
           if(patina && steelSkin) {
             float oxidation=smoothstep(.27,.615,grime + .45*streak+.18*splash);
             float scale=1.-smoothstep(.015,.21,texel.g);
@@ -294,7 +302,7 @@ export function siteKit(scene, maps, workshop = false, detail = null) {
     mid.y -= sag;
     wires.push(new T.TubeGeometry(new T.QuadraticBezierCurve3(v, mid, w), 14, 0.018, 4));
   }
-  function flush(overrides = new Map()) {
+  function flush(overrides = new Map(), reduce = new Map()) {
     paintSigns();
     if (wires.length)
       scene.add(new T.Mesh(mergeGeometries(wires), new T.MeshBasicMaterial({ color: ink })));
@@ -302,6 +310,16 @@ export function siteKit(scene, maps, workshop = false, detail = null) {
       const m = new T.InstancedMesh(g, overrides.get(g) ?? surface(tex, true), parts.length);
       m.castShadow = g !== blade && g !== stone && !overrides.has(g);
       m.receiveShadow = true;
+      // Keep a distributed subset of non-colliding decoration at the
+      // front of the existing batch. Neither toggle allocates a new mesh.
+      const keep = reduce.get(g);
+      if (keep && detail) {
+        const base = [], trim = [];
+        parts.forEach((p, i) => (keep(i, p[0]) ? base : trim).push(p));
+        const count = base.length, total = parts.length;
+        parts.splice(0, parts.length, ...base, ...trim);
+        m.onBeforeRender = () => { m.count = detail.value ? total : count; };
+      }
       // Draw one prefix in the depth pass and keep all instances in the
       // colour pass. No extra material, buffer or draw per shadow group.
       if (m.castShadow && !workshop) {
@@ -322,6 +340,7 @@ export function siteKit(scene, maps, workshop = false, detail = null) {
         m.setMatrixAt(i, matrix);
         m.setColorAt(i, color);
       });
+      if (keep) m.computeBoundingSphere();
       scene.add(m);
     }
   }

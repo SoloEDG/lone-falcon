@@ -1,0 +1,14 @@
+apk,scenario,run,exit_code,result,screenshots,local_log
+0.7.0,assault,control,0,PASS,12,smoke/070-assault-control/smoke.log
+0.7.0,expedition,initial,0,PASS,9,smoke/070-expedition/smoke.log
+0.7.0,yard,initial,0,PASS,15,smoke/070-yard/smoke.log
+0.7.1,alley,initial,0,PASS,7,smoke/071-alley/smoke.log
+0.7.1,assault,initial,1,"FAIL: HP depleted, fire tap timeout",5,smoke/071-assault/smoke.log
+0.7.1,assault,control,0,PASS,12,smoke/071-assault-control/smoke.log
+0.7.1,characters,initial,0,PASS,14,smoke/071-characters/smoke.log
+0.7.1,escape,initial,0,PASS,15,smoke/071-escape/smoke.log
+0.7.1,escape-retry,initial,0,PASS,16,smoke/071-escape-retry/smoke.log
+0.7.1,fight,initial,0,PASS,6,smoke/071-fight/smoke.log
+0.7.1,station,initial,0,PASS,7,smoke/071-station/smoke.log
+0.7.1,touch,initial,0,PASS,5,smoke/071-touch/smoke.log
+0.7.1,yard,initial,0,PASS,15,smoke/071-yard/smoke.log

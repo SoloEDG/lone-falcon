@@ -1,7 +1,14 @@
 import * as T from './three.js';
 import { bloodBurst } from './splatter.js';
 import { clearance } from './chase.js';
-import { flightFraction, reactionAge, impactAt, recoilAt, sampleFlight } from './flight.js';
+import {
+  flightFraction,
+  reactionAge,
+  impactAt,
+  recoilAt,
+  shoulderImpulse,
+  sampleFlight,
+} from './flight.js';
 
 const vector = () => new T.Vector3();
 const up = new T.Vector3(0, 1, 0);
@@ -344,6 +351,9 @@ export function shotEffects(scene, plan, environment, player, burst = false) {
     },
     get bolt() {
       return compact && path ? recoilAt((age + 0.006) * 2.5) : 0;
+    },
+    get shoulder() {
+      return path ? shoulderImpulse(age + 0.009, compact) : 0;
     },
     get kick() {
       return path ? (compact ? 0.58 * recoilAt((age + 0.011) * 1.54) : recoilAt(age + 0.012)) : 0;

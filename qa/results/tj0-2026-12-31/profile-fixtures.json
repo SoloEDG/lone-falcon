@@ -1,0 +1,78 @@
+{
+  "corrupt": {
+    "synthetic": true,
+    "raw": {
+      "lf.apk.b": "{broken",
+      "lf.apk.a": "{\"text\":\"{\\\"schema\\\":1,\\\"rev\\\":2,\\\"active\\\":\\\"\\\",\\\"balance\\\":2400,\\\"level\\\":1,\\\"blue\\\":false,\\\"night\\\":false,\\\"owned\\\":[],\\\"photo\\\":null,\\\"best\\\":0,\\\"fastest\\\":null,\\\"yard\\\":{\\\"best\\\":100,\\\"fastest\\\":60000,\\\"clears\\\":1}}\",\"sum\":619499094}"
+    },
+    "expected": {
+      "read": "error",
+      "recoverable": true,
+      "balance": 2400
+    }
+  },
+  "failed": {
+    "synthetic": true,
+    "raw": {
+      "lf.apk.b": "{\"text\":\"{\\\"schema\\\":1,\\\"rev\\\":1,\\\"active\\\":\\\"synthetic-1\\\",\\\"balance\\\":0,\\\"level\\\":1,\\\"blue\\\":false,\\\"night\\\":false,\\\"owned\\\":[],\\\"photo\\\":null,\\\"best\\\":0,\\\"fastest\\\":null}\",\"sum\":2407015454}",
+      "lf.apk.a": "{\"text\":\"{\\\"schema\\\":1,\\\"rev\\\":2,\\\"active\\\":\\\"\\\",\\\"balance\\\":0,\\\"level\\\":1,\\\"blue\\\":false,\\\"night\\\":false,\\\"owned\\\":[],\\\"photo\\\":null,\\\"best\\\":0,\\\"fastest\\\":null}\",\"sum\":1014456096}"
+    },
+    "expected": {
+      "schema": 1,
+      "rev": 2,
+      "active": "",
+      "balance": 0,
+      "level": 1,
+      "blue": false,
+      "night": false,
+      "owned": [],
+      "photo": null,
+      "best": 0,
+      "fastest": null
+    }
+  },
+  "interrupted": {
+    "synthetic": true,
+    "raw": {
+      "lf.apk.b": "{\"text\":\"{\\\"schema\\\":1,\\\"rev\\\":1,\\\"active\\\":\\\"synthetic-1\\\",\\\"balance\\\":0,\\\"level\\\":1,\\\"blue\\\":false,\\\"night\\\":false,\\\"owned\\\":[],\\\"photo\\\":null,\\\"best\\\":0,\\\"fastest\\\":null}\",\"sum\":2407015454}"
+    },
+    "expected": {
+      "schema": 1,
+      "rev": 1,
+      "active": "synthetic-1",
+      "balance": 0,
+      "level": 1,
+      "blue": false,
+      "night": false,
+      "owned": [],
+      "photo": null,
+      "best": 0,
+      "fastest": null
+    }
+  },
+  "success": {
+    "synthetic": true,
+    "raw": {
+      "lf.apk.b": "{\"text\":\"{\\\"schema\\\":1,\\\"rev\\\":1,\\\"active\\\":\\\"synthetic-1\\\",\\\"balance\\\":0,\\\"level\\\":1,\\\"blue\\\":false,\\\"night\\\":false,\\\"owned\\\":[],\\\"photo\\\":null,\\\"best\\\":0,\\\"fastest\\\":null}\",\"sum\":2407015454}",
+      "lf.apk.a": "{\"text\":\"{\\\"schema\\\":1,\\\"rev\\\":2,\\\"active\\\":\\\"\\\",\\\"balance\\\":2400,\\\"level\\\":1,\\\"blue\\\":false,\\\"night\\\":false,\\\"owned\\\":[],\\\"photo\\\":null,\\\"best\\\":0,\\\"fastest\\\":null,\\\"yard\\\":{\\\"best\\\":100,\\\"fastest\\\":60000,\\\"clears\\\":1}}\",\"sum\":619499094}"
+    },
+    "expected": {
+      "schema": 1,
+      "rev": 2,
+      "active": "",
+      "balance": 2400,
+      "level": 1,
+      "blue": false,
+      "night": false,
+      "owned": [],
+      "photo": null,
+      "best": 0,
+      "fastest": null,
+      "yard": {
+        "best": 100,
+        "fastest": 60000,
+        "clears": 1
+      }
+    }
+  }
+}

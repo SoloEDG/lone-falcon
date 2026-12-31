@@ -1,0 +1,11 @@
+reference,filename,bytes,sha256,integrity_check,purpose
+0.7.0,lone-falcon-0.7.0-DevEco.zip,13990021,f100d7e0ad9ef068331055c7e40a2dd831a8ba2bc0ec69abb7104f8fcf253b6b,sha256 OK,DevEco phone project
+0.7.0,lone-falcon-0.7.0-unsigned.hap,22134483,f270de8be665766bfd7d9f14056aec7c2dfdb383b26b9d3bcff8182d7c63ae77,sha256 OK,unsigned OpenHarmony default/tablet
+0.7.0,lone-falcon-0.7.0.apk,13836923,bf866d9a8914aa4c102ffcee92c294c269c5322cd0338dc8b151700560486f94,sha256 OK,Android WebView debug v2+v3
+0.7.0,lone-falcon-0.7.0.apk.idsig,116093,256129535cc30be37fa0ebd100c0692fb2ffbe2577f07352bbadb9f1c2f06f69,sha256 OK,APK companion
+0.7.1,lone-falcon-0.7.1-DevEco.zip,14025744,8b87d37c7f0ea6c399f87a4f0415bf620344db58d1b2b7d15d43a7ce42196141,sha256 OK,DevEco phone project
+0.7.1,lone-falcon-0.7.1-unsigned.hap,22235066,6e6205544737c1ce1c71e4663bce883c0dde588d88ee022f363af63f10815383,sha256 OK,unsigned OpenHarmony default/tablet
+0.7.1,lone-falcon-0.7.1.apk,13874340,7f9e2807c69bf8ff56b3ce890be56952a417fb8186f549ca1e30087577454100,sha256 OK,Android WebView debug v2+v3
+0.7.1,lone-falcon-0.7.1.apk.idsig,116093,1abc90430b464a57c09bd67940e906c26961c535b636ec2eb7647d15a1dcc67b,sha256 OK,APK companion
+13110ef,source-13110ef.tar.gz,44613206,f603b5ab3c3f8fb451ca5aa1d825d394634c85f2463bbdda350cf28f3612e352,sha256 OK,git archive
+13110ef,source-13110ef.tree,35722,47e9b08983807b63f72f38b4208c7547940eb540f0fa24b9428fbd2ef091d8f3,sha256 OK,git ls-tree

@@ -9,7 +9,7 @@ import { chromium } from 'playwright-core';
 
 const highway = process.argv.includes('--highway');
 const apk =
-  process.argv.slice(2).find((arg) => arg !== '--highway') || 'artifacts/lone-falcon-0.7.1.apk';
+  process.argv.slice(2).find((arg) => arg !== '--highway') || 'artifacts/lone-falcon-0.7.2.apk';
 const temp = mkdtempSync(join(tmpdir(), 'falcon-landscape-'));
 const assets = join(temp, 'assets');
 const types = {

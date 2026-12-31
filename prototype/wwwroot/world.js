@@ -350,7 +350,8 @@ function actor(scene, { person, maps, coarse, face, compact }, x, z, role, outfi
   }
   function detail(distance, fast, focus = 0) {
     // Hysteresis avoids popping repeatedly when the player stops on a boundary.
-    const close = distance < (near ? 11 : 9) * (1 + 1.45 * focus);
+    const threshold = fast && focus < 0.1 ? (near ? 8 : 6.8) : (near ? 11 : 9);
+    const close = distance < threshold * (1 + 1.45 * focus);
     const shadow = !fast && close && distance < 11;
     if (near !== close) {
       near = close;
@@ -876,9 +877,11 @@ uniform sampler2D panorama;
     blood = true,
     prepareThrow = 0,
     throwTime = -1,
-  }) {
+  }, displayInterval = 0) {
+    // Only live animation frames have display timing. Resizes, preview
+    // poses and fixed-step snapshots cannot measure device headroom.
     z += vaultOffset;
-    if (!menu && !camera.userData.replay && !(yardMode && combat.flying) && budget.sample(dt))
+    if (!menu && !camera.userData.replay && !(yardMode && combat.flying) && budget.sample(displayInterval))
       resize();
     if (journey && !gear) {
       if (!road) {
@@ -1123,7 +1126,7 @@ uniform sampler2D panorama;
         moving ? Math.hypot(dx, dz) : 0,
         stance,
         reload,
-        kick,
+        yardMode ? combat.shoulder * (1 - 0.28 * stance) : 0,
         focus,
         reduced,
         yaw,

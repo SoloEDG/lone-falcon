@@ -58,6 +58,10 @@ public static class YardBridge
     public static bool YardRelaySupply(bool armour, bool roadWound) => Mission.RelaySupply(armour, roadWound);
 
     [JSInvokable]
+    public static bool YardResumeDrive(bool detected, bool wounded, bool collected, bool chiefDown, int shots) =>
+        Mission.ResumeDrive(detected, wounded, collected, chiefDown, shots);
+
+    [JSInvokable]
     public static bool YardCompleteDrive(bool safe, int shots) => Mission.CompleteDrive(safe, shots);
 
     [JSInvokable]

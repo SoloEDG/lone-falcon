@@ -3,7 +3,7 @@
 # output stay outside the source tree. Signing is a separate deployment step.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-version=0.7.1
+version=0.7.2
 source="${HAP_ASSETS:-${HAP_APK:-$PWD/artifacts/lone-falcon-$version.apk}}"
 out="${HAP_OUTPUT:-$PWD/artifacts/lone-falcon-$version-unsigned.hap}"
 cli="${HAP_CLI_HOME:-$PWD/artifacts/v069/cli}"

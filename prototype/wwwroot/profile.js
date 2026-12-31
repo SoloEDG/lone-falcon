@@ -10,6 +10,21 @@ function checksum(text) {
   for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 16777619);
   return value >>> 0;
 }
+// Only frozen results cross the south gate. Never persist moving actors or
+// a payable award, which the domain computes once after the return journey.
+function checkGate(g) {
+  const count = (n, max = 2147483647) => Number.isSafeInteger(n) && n >= 0 && n <= max;
+  check(count(g.assignment, 26) && typeof g.sand === 'boolean' && count(g.seed, 0xffffffff));
+  check(count(g.time) && count(g.failedShots));
+  const { outbound: road, view } = g;
+  check(count(road.hp, 100) && road.hp > 0 && count(road.tires, 100));
+  check(count(road.shots) && count(road.kills) && count(road.destroyed));
+  check(view.arrived === 2 && Number.isFinite(view.chaseTime) && Number.isFinite(view.dropTime));
+  for (const key of ['chiefDown', 'collected', 'jammed', 'detected', 'wounded'])
+    check(count(view[key], 1));
+  for (const key of ['shots', 'kills', 'heads', 'blastKills', 'calls', 'switches'])
+    check(count(view[key]));
+}
 function validate(p) {
   check(p.schema === 1 && Number.isSafeInteger(p.rev) && p.rev >= 0);
   check(Number.isSafeInteger(p.balance) && p.balance >= 0 && [1, 2, 3].includes(p.level));
@@ -37,6 +52,10 @@ function validate(p) {
     p.photo === null ||
       ([2, 3].includes(p.photo.people) && Number.isSafeInteger(p.fastest) && p.fastest >= 0),
   );
+  if (p.gate !== undefined) {
+    check(!!p.active);
+    checkGate(p.gate);
+  }
   return p;
 }
 function decode(raw) {
@@ -49,7 +68,7 @@ function decode(raw) {
 // must never be repaired by guessing which wallet to keep.
 export function recoveryOption(storage) {
   const raw = slots.map((k) => storage.getItem(k));
-  if (raw.includes(null)) return null;
+  const missing = raw.includes(null);
   let good = -1,
     data;
   for (let i = 0; i < slots.length; i++) {
@@ -67,9 +86,12 @@ export function recoveryOption(storage) {
     good = i;
     data = parsed;
   }
-  if (good === -1) return null;
+  if (good === -1 || (missing && data.rev === 1)) return null;
   return {
+    missing,
     balance: data.balance,
+    level: data.level,
+    clears: data.yard?.clears ?? 0,
     active: !!data.active,
     restore() {
       check(slots.every((k, i) => storage.getItem(k) === raw[i]));
@@ -83,10 +105,16 @@ export function recoveryOption(storage) {
 }
 
 function read(storage) {
-  const records = slots
-    .map((key) => storage.getItem(key))
-    .filter((x) => x !== null)
-    .map(decode);
+  const records = [];
+  for (const [i, key] of slots.entries()) {
+    const raw = storage.getItem(key);
+    if (raw === null) continue;
+    const data = decode(raw);
+    check(data.rev > 0 && data.rev % 2 === i);
+    records.push(data);
+  }
+  // Revision one is the only legal unpaired record in a new installation.
+  if (records.length === 1) check(records[0].rev === 1);
   if (records.length === 2) check(Math.abs(records[0].rev - records[1].rev) === 1);
   return (
     records.sort((a, b) => b.rev - a.rev)[0] ?? {
@@ -116,9 +144,14 @@ export function openTrial(storage) {
       if (action === 'begin') {
         check(!p.active && id);
         p.active = id;
+      } else if (action === 'gate') {
+        check(p.active && id === p.active);
+        checkGate(award);
+        p.gate = JSON.parse(JSON.stringify(award));
       } else if (action === 'quit' || action === 'finish') {
         check(p.active && id === p.active);
         p.active = '';
+        delete p.gate;
         if (action === 'finish') {
           const { bounty, points, time, people } = award;
           check(bounty >= 1000 && bounty <= 2500 && points >= 50 && points <= 100);

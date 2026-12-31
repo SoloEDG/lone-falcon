@@ -101,8 +101,12 @@ export async function crowdSmoke(page) {
       const back = sample(0, 0);
       layouts.push({ fast, street, zoom, rear, back });
     }
+    const patrols = rigs.filter((r) => r.id !== plan.chief);
+    const chief = rigs.find((r) => r.id === plan.chief);
     return {
       patrols: plan.patrols,
+      chiefUnique: !!chief && patrols.every((r) => r.mesh.geometry !== chief.mesh.geometry),
+      shared: new Set(patrols.map((r) => r.mesh.geometry)).size,
       ids: rigs.map((r) => r.id).sort((a, b) => a - b),
       geometry: new Set(rigs.map((r) => r.mesh.geometry)).size,
       skeletons: new Set(rigs.map((r) => r.mesh.skeleton)).size,
@@ -112,7 +116,11 @@ export async function crowdSmoke(page) {
   console.log('Seven patrols', JSON.stringify(report));
   assert.equal(report.patrols, 7);
   assert.deepEqual(report.ids, [0, 1, 2, 3, 4, 5, 6]);
-  assert.equal(report.geometry, 1);
+  // The commander has his own silhouette, while the other six rigs must
+  // still share one buffer. Check both identities, not just the count.
+  assert.ok(report.chiefUnique);
+  assert.equal(report.shared, 1);
+  assert.equal(report.geometry, 2);
   assert.equal(report.skeletons, 7);
   for (const { street, zoom, rear, back } of report.layouts) {
     assert.ok(street.far.includes(0) && street.forcedCalls > street.calls);

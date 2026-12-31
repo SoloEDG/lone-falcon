@@ -84,3 +84,25 @@ export function patrolHabit(index, start = 0) {
     },
   };
 }
+
+// Filter the lateral load and the settling step independently. Curving at
+// speed banks the torso, whereas a stationary turn only pivots the feet.
+export function bodyBalance() {
+  let pace = 0;
+  return {
+    bank: 0,
+    compress: 0,
+    reset() {
+      this.bank = this.compress = pace = 0;
+    },
+    update(dt, speed, yawRate) {
+      if (!(dt > 0)) return;
+      if (speed >= 9) return this.reset();
+      const turn = Math.max(-1, Math.min(1, speed * yawRate / 10));
+      this.bank += (0.136 * turn - this.bank) * (1 - Math.exp(-dt * 10));
+      pace += (speed - pace) * (1 - Math.exp(-dt * 11));
+      const braking = Math.min(1, Math.max(0, pace - speed) / 3.4);
+      this.compress += (0.034 * braking - this.compress) * (1 - Math.exp(-dt * 21));
+    },
+  };
+}

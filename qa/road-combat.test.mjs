@@ -223,3 +223,77 @@ test('even a last-second turn onto the signed bypass passes the relay without tr
     }
   }
 });
+
+test('a press between two simulation frames fires immediately once with no time advance or queued shot', () => {
+  const j = trip(7, true),
+    b = j.battle;
+  for (let i = 0; i < 1600 && !b.target; i++) j.advance(1 / 60, 0, 1);
+  const target = b.target;
+  assert.ok(target);
+  const hp = target.hp,
+    z = j.z;
+  b.press();
+  assert.equal(b.shots, 1);
+  assert.ok(target.hp < hp);
+  assert.equal(j.z, z);
+  b.press();
+  b.advance(0.23, false);
+  assert.equal(b.shots, 1);
+  b.press();
+  assert.equal(b.shots, 2);
+  b.hp = 0;
+  b.press();
+  assert.equal(b.shots, 2);
+});
+
+test('turret hits score once and sparks wait for the visible tracer to reach the target', () => {
+  const j = trip(12, true),
+    b = j.battle;
+  for (let i = 0; i < 450 && j.z < 58; i++) j.advance(1 / 60, 0, 1);
+  b.press();
+  const round = b.events.find((e) => e.type === 'shot' && e.source === -1);
+  const hit = b.events.find((e) => e.type === 'hit' && e.source === -1);
+  assert.ok(round && hit);
+  assert.equal(hit.target, round.target);
+  assert.ok(round.duration > 0 && round.duration < 0.15);
+  assert.equal(hit.delay, round.duration);
+  assert.equal(b.hits, 1);
+  b.advance(0.16);
+  assert.equal(b.hits, 1);
+  assert.ok(hit.age >= hit.delay);
+});
+
+test('same-frame press and release: 100 independent locks per cadence, no stuck fire after a stall', async () => {
+  const { expedition } = await import('../prototype/wwwroot/expedition.js');
+  // Only host pointer capture is stubbed. The input handlers, convoy and
+  // target acquisition use the same path as the WebView.
+  const buttons = new Map();
+  const el = (id) => {
+    if (!buttons.has(id))
+      buttons.set(id, {
+        classList: { add() {}, remove() {} },
+        setPointerCapture() {},
+      });
+    return buttons.get(id);
+  };
+  const frame = {};
+  const pad = expedition({ frame, el, tip() {} });
+  const keys = new Set();
+  const control = el('roadShoot');
+  for (const dt of [1 / 30, 1 / 60, 1 / 90, 0.1]) {
+    for (let seed = 0; seed < 100; seed++) {
+      const j = (frame.journey = trip(seed, true));
+      const e = { button: 0, pointerId: seed + 1, preventDefault() {} };
+      control.onpointerdown(e);
+      control.onpointerup(e);
+      for (let i = 0; i < 6 / dt && !j.battle.target; i++) pad.advance(dt, 0, 1, keys);
+      assert.ok(j.battle.target);
+      assert.equal(j.battle.shots, 0);
+      control.onpointerdown(e);
+      control.onpointerup(e);
+      assert.equal(j.battle.shots, 1);
+      pad.advance(0.2, 0, 1, keys);
+      assert.equal(j.battle.shots, 1);
+    }
+  }
+});

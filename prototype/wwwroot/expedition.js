@@ -88,27 +88,45 @@ export function expedition({ el, label, frame, map, tip, reset, enter, relay }) 
     lastDestroyed = 0,
     clearUntil = 0;
   const pedals = new Map();
-  for (const id of ['brake', 'throttle', 'roadShoot']) {
+  const controls = ['brake', 'throttle', 'roadShoot'];
+  function press() {
+    const j = frame.journey;
+    if (!j || j.loading || j.battle.failed) return;
+    if (!j.battle.target) tip('未锁定 · 靠近目标后可开火');
+    else j.battle.press();
+  }
+  function transfer(pointer, id) {
+    const old = pedals.get(pointer);
+    if (old === id) return;
+    if (id === undefined) pedals.delete(pointer);
+    else pedals.set(pointer, id);
+    if (old && ![...pedals.values()].includes(old)) el(old).classList.remove('pressed');
+    if (id) el(id).classList.add('pressed');
+    if (id === 'roadShoot') press();
+  }
+  for (const id of controls) {
     const pedal = el(id);
     pedal.onpointerdown = (e) => {
       const j = frame.journey;
-      if (!j || j.loading || (!j.riding && id !== 'roadShoot')) return;
+      if (!j || j.loading || e.button !== 0 || (!j.riding && id !== 'roadShoot')) return;
       e.preventDefault();
       pedal.setPointerCapture(e.pointerId);
-      pedals.set(e.pointerId, id);
-      pedal.classList.add('pressed');
+      transfer(e.pointerId, id);
+    };
+    pedal.onpointermove = (e) => {
+      if (!pedals.has(e.pointerId)) return;
+      // Keep capture across the gap, but release the old action immediately.
+      const next = document.elementFromPoint(e.clientX, e.clientY)?.closest('button')?.id;
+      transfer(e.pointerId, controls.includes(next) ? next : null);
     };
     pedal.onlostpointercapture =
       pedal.onpointercancel =
       pedal.onpointerup =
-        (e) => {
-          pedals.delete(e.pointerId);
-          if (![...pedals.values()].includes(id)) pedal.classList.remove('pressed');
-        };
+        (e) => transfer(e.pointerId, undefined);
   }
   function clear() {
     pedals.clear();
-    for (const id of ['brake', 'throttle', 'roadShoot']) el(id).classList.remove('pressed');
+    for (const id of controls) el(id).classList.remove('pressed');
   }
   function assist() {
     const j = frame.journey;
@@ -276,7 +294,7 @@ export function expedition({ el, label, frame, map, tip, reset, enter, relay }) 
     if (!aim.hidden) {
       aim.style.left = 50 + j.lockX * 50 + '%';
       aim.style.top = 50 - j.lockY * 50 + '%';
-      aim.classList.toggle('struck', t.hit > 0.4);
+      aim.classList.toggle('struck', !(t.contactDelay > 0) && t.hit > 0.4);
       aim.firstElementChild.style.width = (100 * t.hp) / t.maxHp + '%';
     }
     el('roadShoot').classList.toggle('ready', !!t);
@@ -301,5 +319,49 @@ export function expedition({ el, label, frame, map, tip, reset, enter, relay }) 
       lastMap = now;
     }
   }
-  return { clear, advance, draw, use, assist, branch, rear };
+  function overview(canvas) {
+    const j = frame.journey;
+    const ctx = canvas.getContext('2d');
+    ctx.save();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const x = (world) => 218 + world * 6;
+    const y = (z) => 40 + z * 1.29;
+    function line(route, start, end, color, width) {
+      ctx.beginPath();
+      for (let z = start; z <= end; z++) ctx.lineTo(x(route(z)), y(z));
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.stroke();
+    }
+    function dot(a, color, radius) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x(a.x), y(a.z), radius, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#10252b';
+      ctx.stroke();
+    }
+    line(roadX, 22, 540, '#50666c', 32);
+    line(roadX, 22, 540, '#ffbe5e', 6);
+    line(bypassX, 230, 354, j.bypass ? '#66ffdd' : '#99b6b3', 9);
+    ctx.font = 'bold 32px system-ui';
+    ctx.textBaseline = 'middle';
+    for (const [z, label] of [
+      [22, '货场南门'],
+      [155, '河湾大桥'],
+      [290, '风电中继站'],
+      [412, '赤岩峡谷'],
+      [540, '补给营地'],
+    ]) {
+      dot({ x: roadX(z), z }, '#ffbf55', 12);
+      ctx.fillStyle = '#f7f4e9';
+      ctx.fillText(label, 384, y(z));
+    }
+    for (const a of j.battle.actors)
+      if (a.active && a.alive && a.mode !== 'peel') dot(a, '#ff5947', 9);
+    dot(j, '#56ffdb', 19);
+    ctx.restore();
+  }
+  return { clear, advance, draw, use, assist, branch, rear, overview, press };
 }

@@ -108,6 +108,9 @@ export function yard(scene, maps, plan, detail) {
       vec2 local=vec2(.5+metres.x*.122,.5+metres.y*.053);
       vec3 scuff=detail ? texture2D(roadMask,local+vec2(.015*n,.006*chips)).rgb : vec3(0.);
       float oil=scuff.g*smoothstep(.1,.45,macro+.22*chips)*road;
+      // Sun-bleached aggregate and a chipped edge on the lane markings.
+      float worn = (1.-smoothstep(.10,.35,chips)) * (.38+.62*macro);
+      lane = mix(lane,gravel*.71,detail ? worn*.37*max(paint,line) : 0.);
       lane *= 1.-.66*scuff.r;
       lane = mix(lane,lane*vec3(.29,.34,.42),oil);
       lane = mix(lane,dust*1.25,scuff.b*(.22+.44*chips));
@@ -778,6 +781,11 @@ export function yard(scene, maps, plan, detail) {
       [cover, canvasCloth],
       [grass, windMaterial(time, false)],
       [leaf, windMaterial(time, true)],
+    ]),
+    new Map([
+      [grass, (i) => i % 2 === 0],
+      [leaf, (i) => i % 2 === 0 || i % 18 === 17],
+      [stone, (_, m) => Math.hypot(m.elements[0], m.elements[1], m.elements[2]) > 0.092],
     ]),
   );
   const halo = new T.Mesh(

@@ -20,6 +20,24 @@ namespace Falcon.Tests
         }
 
         [Test]
+        public void RestoredConvoyRetainsScoringInputsAndCannotSettleTwice()
+        {
+            var g = new YardMission(284);
+            Assert.False(g.ResumeDrive(false, false, false, false, -1));
+            Assert.True(g.ResumeDrive(true, true, true, true, 2));
+            Assert.AreEqual(YardPhase.Extracting, g.Phase);
+            Assert.AreEqual(0, g.Result(180000).Bounty);
+            Assert.AreEqual(2, g.Arrived);
+            Assert.True(g.ChiefDown && g.TaskDone && g.Wounded && g.Detected);
+            Assert.False(g.ResumeDrive(false, false, false, false, 0));
+            Assert.True(g.CompleteDrive(true, 0));
+            Assert.AreEqual(70, g.Result(180000).Points);
+            Assert.AreEqual(1600, g.Result(180000).Bounty);
+            Assert.False(g.CompleteDrive(true, 0));
+            Assert.False(ReachedGate(false).ResumeDrive(false, false, false, false, 0));
+        }
+
+        [Test]
         public void RewardWaitsForBothPassengersToReachTheBase()
         {
             Assert.False(new YardMission().CompleteDrive(true, 0));

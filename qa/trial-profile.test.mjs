@@ -162,3 +162,69 @@ test('yard honours migrate from an older record and survive different successful
   assert.throws(() => p.commit('finish', 'bad', { ...award, honours: ['unknown'] }));
   assert.equal(openTrial(disk).data.balance, saved.balance);
 });
+
+test('a missing newer or older slot needs an explicit verified restore, unlike the first write', () => {
+  for (const key of ['lf.apk.a', 'lf.apk.b']) {
+    const disk = memory(),
+      p = openTrial(disk);
+    p.commit('begin', 'test');
+    assert.equal(openTrial(disk).data.active, 'test');
+    assert.equal(recoveryOption(disk), null);
+    p.commit('finish', 'test', { bounty: 2200, points: 95, time: 123000, people: 2 });
+    p.commit('buy', 'lv2');
+    disk.values.delete(key);
+    assert.throws(() => openTrial(disk));
+    const preview = recoveryOption(disk);
+    assert.ok(preview.missing);
+    assert.equal(preview.level, key === 'lf.apk.b' ? 1 : 2);
+    assert.equal(disk.values.size, 1);
+    preview.restore();
+    assert.equal(openTrial(disk).data.balance, key === 'lf.apk.b' ? 2200 : 1400);
+    assert.equal(disk.values.size, 2);
+  }
+});
+
+test('a gate checkpoint stays unpaid, belongs to its run and disappears on settlement or quit', () => {
+  for (const action of ['finish', 'quit']) {
+    const disk = memory(),
+      p = openTrial(disk);
+    p.commit('begin', 'id');
+    const checkpoint = {
+      assignment: 4,
+      sand: false,
+      time: 140080,
+      failedShots: 3,
+      seed: 89,
+      outbound: { shots: 9, kills: 2, destroyed: 1, hp: 77, tires: 92 },
+      view: {
+        arrived: 2,
+        chiefDown: 1,
+        detected: 1,
+        wounded: 0,
+        kills: 1,
+        heads: 1,
+        blastKills: 0,
+        shots: 4,
+        calls: 1,
+        switches: 2,
+        collected: 1,
+        jammed: 0,
+        dropTime: 4.5,
+        chaseTime: -1,
+      },
+    };
+    assert.throws(() => p.commit('gate', 'wrong', checkpoint));
+    assert.throws(() => p.commit('gate', 'id', { ...checkpoint, time: -1 }));
+    p.commit('gate', 'id', checkpoint);
+    const resume = openTrial(disk);
+    assert.deepEqual(resume.data.gate, checkpoint);
+    assert.equal(resume.data.balance, 0);
+    const award = { mission: 'yard', bounty: 1500, points: 70, time: 180000, people: 2 };
+    resume.commit(action, 'id', award);
+    const next = openTrial(disk);
+    assert.equal(next.data.gate, undefined);
+    assert.equal(next.data.balance, action === 'quit' ? 0 : 1500);
+    assert.throws(() => p.commit('finish', 'id', award));
+    assert.throws(() => next.commit('finish', 'id', award));
+  }
+});

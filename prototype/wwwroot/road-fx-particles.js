@@ -180,11 +180,11 @@ export function roadParticles(root, flat, owned) {
     const dx = e.tx - e.x,
       dy = e.ty - e.y,
       dz = e.tz - e.z;
-    const duration = clamp(Math.hypot(dx, dy, dz) / 245, 0.068, 0.181);
-    const t = e.age / duration;
+    const duration = e.duration ?? clamp(Math.hypot(dx, dy, dz) / 245, 0.068, 0.181);
+    const t = duration ? e.age / duration : 0.94 + 8 * e.age;
     if (t >= 1.15 || t < 0) return;
     const tint = e.source === -1 ? 0xffdd82 : 0xff6c37;
-    const head = Math.min(1, 0.09 + t * 1.22),
+    const head = Math.min(1, 0.09 + t * 0.91),
       tail = Math.max(0, t - 0.15),
       len = head - tail;
     const thickness = still ? 0.017 : 0.036;
@@ -217,8 +217,9 @@ export function roadParticles(root, flat, owned) {
     }
   }
   function debris(e, j, fast, still) {
-    const t = e.age,
-      blast = e.type === 'blast',
+    const t = e.age - (e.delay ?? 0);
+    if (t < 0) return;
+    const blast = e.type === 'blast',
       wood = e.type === 'break',
       ram = e.type === 'ram';
     const n = blast ? 25 : wood ? 13 : ram ? 17 : 7;

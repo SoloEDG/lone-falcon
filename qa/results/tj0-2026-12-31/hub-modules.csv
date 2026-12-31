@@ -1,0 +1,17 @@
+component,hub_id,download_bytes,installed_bytes,download_host,head_http_status
+Tuanjie Editor 1.11.3 arm64,2022.3.62t20,4409525728,5356488000,download.tuanjie.cn,200
+Android Build Support,android,977409938,2141419000,download.tuanjie.cn,200
+Mini Game Build Support,weixinminigame,3001386577,7550000000,download.tuanjie.cn,200
+OpenHarmony Build Support,openharmony,882208374,435281494,download.tuanjie.cn,200
+Android SDK & NDK Tools,android-sdk-ndk-tools,148000000,174000000,dl.google.com,200
+Android SDK Platform Tools,android-sdk-platform-tools,18500000,48700000,dl.google.com,200
+Android SDK Build Tools,android-sdk-build-tools,76560000,196300000,dl.google.com,200
+Android SDK Platforms 33,android-sdk-platforms-33,67400000,105000000,dl.google.com,200
+Android SDK Platforms 34,android-sdk-platforms-34,63200000,99900000,dl.google.com,200
+Android SDK Platforms 35,android-sdk-platforms-35,64300000,102700000,dl.google.com,200
+Android NDK,android-ndk,1400000000,4254600000,dl.google.com,200
+Android SDK Command-Line Tools,android-sdk-command-line-tools,119700000,119800000,dl.google.com,200
+OpenJDK,android-open-jdk,118500000,230200000,download.tuanjie.cn,200
+OpenHarmony OpenJDK,openharmony-open-jdk,118500000,230200000,download.tuanjie.cn,200
+OpenHarmony SDK,openharmony-sdk,898000000,898000000,repo.huaweicloud.com,200
+Nodejs,openharmony-nodejs,40160460,154140672,mirrors.cloud.tencent.com,200

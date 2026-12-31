@@ -156,3 +156,18 @@ test('sustained severe stalls engage the lowest buffer size and cache shadows un
   budget.reset();
   assert.equal(budget.scale, 1);
 });
+
+test('sustained 35 FPS reduces the 3D budget but a brief dip or a frame cap at 50 does not', async () => {
+  const { frameBudget } = await import('../prototype/wwwroot/frame-budget.js');
+  const b = frameBudget();
+  for (let i = 0; i < 35; i++) b.sample(1 / 35);
+  assert.equal(b.scale, 1);
+  for (let i = 0; i < 40; i++) b.sample(1 / 35);
+  assert.ok(b.scale < 1);
+  const reduced = b.scale;
+  for (let i = 0; i < 200; i++) b.sample(1 / 50);
+  assert.equal(b.scale, reduced);
+  b.reset();
+  for (let i = 0; i < 250; i++) b.sample(1 / 50);
+  assert.equal(b.scale, 1);
+});

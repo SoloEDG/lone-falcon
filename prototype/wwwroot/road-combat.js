@@ -128,6 +128,12 @@ export function roadCombat(j, options = {}) {
       this.repaired = true;
       return true;
     },
+    // Process an edge immediately against the current lock. A held press
+    // uses the same cooldown in update(), never a queued shot after release.
+    press() {
+      if (j.loading || this.failed || j.arrived || !this.target || reload > 0) return;
+      aimAndFire(true);
+    },
     advance,
   };
 
@@ -221,7 +227,9 @@ export function roadCombat(j, options = {}) {
   b.total = waves.length;
 
   function emit(type, x, y, z, source, target, power = 1, tx = x, ty = y, tz = z) {
-    events.push({ id: ++eventId, type, age: 0, x, y, z, tx, ty, tz, source, target, power });
+    const event = { id: ++eventId, type, age: 0, x, y, z, tx, ty, tz, source, target, power };
+    events.push(event);
+    return event;
   }
 
   function hurt(amount, tires, source) {
@@ -236,11 +244,12 @@ export function roadCombat(j, options = {}) {
     emit('hit', j.x, j.riding ? 1.36 : 1.2, j.z, source, -1, Math.min(1, amount / 12));
   }
 
-  function hit(a, damage, source, fromX, fromZ) {
+  function hit(a, damage, source, fromX, fromZ, delay = 0) {
     if (!a.alive) return;
     a.hp = Math.max(0, a.hp - damage);
     a.hit = 1;
-    emit('hit', a.x, a.y, a.z, source, a.id, Math.min(1, damage / 3));
+    a.contactDelay = delay;
+    emit('hit', a.x, a.y, a.z, source, a.id, Math.min(1, damage / 3)).delay = delay;
     if (a.hp > 0) return;
     a.alive = false;
     a.aim = a.flash = 0;
@@ -443,8 +452,11 @@ export function roadCombat(j, options = {}) {
     b.shots++;
     b.hits++;
     reload = j.riding ? 0.145 : 0.21;
-    emit('shot', m.x, m.y, m.z, -1, target.id, 1, target.x, target.y, target.z);
-    hit(target, 1, -1, j.x, j.z);
+    const round = emit('shot', m.x, m.y, m.z, -1, target.id, 1, target.x, target.y, target.z);
+    // Resolve damage once, but synchronise the glint and debris with the
+    // tracer. For a kill keep the explosion and last hit on the same frame.
+    round.duration = target.hp <= 1 ? 0 : clamp(range(m, target) / 610, 0.032, 0.135);
+    hit(target, 1, -1, j.x, j.z, round.duration);
     if (!target.alive) b.target = null;
   }
 
@@ -468,7 +480,8 @@ export function roadCombat(j, options = {}) {
     for (const a of actors) {
       if (!a.active) continue;
       a.flash = Math.max(0, a.flash - dt * 10);
-      a.hit = Math.max(0, a.hit - dt * 5.6);
+      if (a.contactDelay > 0) a.contactDelay -= dt;
+      else a.hit = Math.max(0, a.hit - dt * 5.6);
       if (!a.alive) {
         corpse(a, dt);
         continue;

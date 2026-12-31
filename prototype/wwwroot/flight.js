@@ -41,3 +41,12 @@ export function recoilAt(seconds) {
   const t = seconds / 0.037;
   return t * Math.exp(1 - t);
 }
+
+// A short shoulder return after the initial impulse, in simulation seconds.
+// Keep the recovery local to the held weapon so it cannot tug the aim off target.
+export function shoulderImpulse(age, compact) {
+  if (age <= 0 || age >= 0.32) return 0;
+  const t = age * (compact ? 1.66 : 1);
+  const settle = t < 0.076 ? 0 : recoilAt((t - 0.076) * 0.73);
+  return (compact ? 0.61 : 1) * (recoilAt(t * 1.22) - 0.19 * settle);
+}

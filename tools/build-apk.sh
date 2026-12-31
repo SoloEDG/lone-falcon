@@ -5,8 +5,8 @@ export PATH="$HOME/.dotnet:$PATH"
 sdk="${ANDROID_TRIAL_SDK:-$PWD/artifacts/android-tools}"
 bt="${ANDROID_BUILD_TOOLS:-$sdk/android-14}"
 jar="${ANDROID_PLATFORM_JAR:-$sdk/android-35/android.jar}"
-version=0.7.1
-code=21
+version=0.7.2
+code=22
 [[ $# == 0 ]] || { echo "用法：$0" >&2; exit 2; }
 for file in "$bt/aapt2" "$bt/aapt" "$bt/d8" "$bt/zipalign" "$bt/apksigner" "$jar"; do
     [[ -f "$file" ]] || { echo "缺少 $file，见 qa/android.md" >&2; exit 1; }

@@ -26,13 +26,49 @@ function label(node, text) {
 }
 const invoke = (name, ...args) => DotNet.invokeMethod('FalconTrial', name, ...args);
 const blocks = JSON.parse(invoke('Layout'));
-const assignment = drawAssignment(Number(sessionStorage.getItem('lf.assignment') ?? -1));
+// These hints must never interrupt a committed run. History state survives
+// reload in a restricted WebView without writing to the persistent wallet.
+const session = {
+  getItem(key) {
+    try {
+      if (Object.hasOwn(history.state?.hints ?? {}, key)) return history.state.hints[key];
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  },
+  setItem(key, value) {
+    try {
+      if (!Object.hasOwn(history.state?.hints ?? {}, key)) {
+        if (value == null) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, value);
+        return;
+      }
+    } catch {
+      // Fall through to tab history if session storage is unavailable.
+    }
+    try {
+      const hints = { ...history.state?.hints, [key]: value };
+      history.replaceState({ ...history.state, hints }, '');
+    } catch {
+      // The game remains playable even without reload hints.
+    }
+  },
+};
+let initial;
+try {
+  initial = openTrial(localStorage);
+} catch {
+  // Show the normal recovery screen once the renderer is ready.
+}
+const assignment =
+  initial?.data.gate?.assignment ?? drawAssignment(Number(session.getItem('lf.assignment') ?? -1));
 const plan = JSON.parse(invoke('YardBrief', assignment));
 const task = assignmentInfo(plan);
 void preloadReports();
 const world = await makeWorld(blocks, plan);
-let tactical = sessionStorage.getItem('lf.map') !== 'station';
-let crossCountry = sessionStorage.getItem('lf.map') === 'highway';
+let tactical = session.getItem('lf.map') !== 'station';
+let crossCountry = session.getItem('lf.map') === 'highway';
 const frame = {
   journey: null,
   x: 0,
@@ -95,7 +131,11 @@ function modal(title, copy, buttons) {
   el('honours').hidden = el('medalList').hidden = true;
   el('sheet').classList.remove('overview', 'collection');
   el('title').textContent = title;
-  el('copy').textContent = copy;
+  const warn = unsavedPreferences && (title === '行动设置' || title === '行动暂停');
+  el('copy').toggleAttribute('data-unsaved', warn);
+  el('copy').textContent = warn
+    ? '设置仅本次生效 · 请检查存储空间' + (title === '行动暂停' ? '\n' + copy : '')
+    : copy;
   el('choices').replaceChildren();
   for (const [label, fn] of buttons) {
     const btn = document.createElement('button');
@@ -135,7 +175,33 @@ function pause() {
   if (mode === 'play') pauseMenu();
 }
 function showMap() {
-  if (frame.journey) return pauseMenu();
+  if (frame.journey || !tactical) {
+    const j = frame.journey;
+    modal(
+      j ? '公路路线' : '车站地图',
+      j
+        ? el('sector').textContent +
+            '\n' +
+            el('leg').textContent +
+            '\n\n青色标记当前位置，红点为已出现的敌人。\n过桥后可沿风电便道甩开追兵。'
+        : el('objective').innerText + '\n\n白色箭头是你的位置，黄点为任务目标。',
+      [
+        ['继续行动', play],
+        ['返回暂停页', pauseMenu],
+      ],
+    );
+    el('sheet').classList.add('overview');
+    const canvas = el('overview');
+    canvas.hidden = false;
+    if (j) road.overview(canvas);
+    else {
+      const ctx = canvas.getContext('2d');
+      ctx.resetTransform();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(map, 0, 93, 600, 600);
+    }
+    return;
+  }
   const { collected, tracking, airborne } = operation.assignment();
   modal(
     '行动地图',
@@ -345,14 +411,15 @@ addEventListener('keydown', (e) => {
     if (e.code === 'KeyV') road.assist();
     if (e.code === 'KeyB') road.branch();
     if (e.code === 'KeyQ') road.rear();
-    if (e.code === 'KeyM') pause();
+    if (e.code === 'KeyM') showMap();
+    if (e.code === 'KeyF') road.press();
     return;
   }
   if (e.code === 'KeyF') toggleScope();
   if (tactical && e.code === 'KeyV') switchView();
   if (tactical && ['KeyQ', 'Digit1', 'Digit2'].includes(e.code))
     changeGun(e.code === 'KeyQ' ? 1 - frame.weapon : e.code === 'Digit2' ? 1 : 0);
-  if (tactical && e.code === 'KeyM') showMap();
+  if (e.code === 'KeyM') showMap();
   if (tactical && e.code === 'Space') {
     e.preventDefault();
     if (frame.swap) keys.delete('Space');
@@ -466,7 +533,7 @@ function draw(now) {
       ? (settings.still ? 0.7 : 1) *
         Math.max(0.001, settings.still ? 1 : (now - replayStart) / settings.replay)
       : 0;
-  if (mode !== 'modal') world.render(frame);
+  if (mode !== 'modal') world.render(frame, mode === 'play' ? elapsed : 0);
   // Use this frame's camera/muzzle for continuous fire. Never accumulate
   // rounds over a long frame or advance combat during a replay.
   if (mode === 'play' && tactical && !frame.journey && (actions.firing || keys.has('Space')))
@@ -740,7 +807,7 @@ map.width = map.height = 200;
 el('hud').append(map);
 map.setAttribute('aria-label', '行动地图');
 map.onclick = () => {
-  if (tactical && mode === 'play') showMap();
+  if (mode === 'play') showMap();
 };
 const pen = map.getContext('2d');
 function plot(points) {
@@ -831,8 +898,10 @@ const operation = makeOperation({
   map,
   finish: (success, view) => {
     if (success && crossCountry) {
+      stopTime();
       evacuees = view;
-      startEscape();
+      returnSeed = Math.floor(Math.random() * 4294967296);
+      if (saveGate()) startEscape();
     } else rescueResult(success, view);
   },
   cut: startReplay,
@@ -896,7 +965,7 @@ el('highway').onclick = () => choose(true, true);
 function choose(next, drive = false) {
   crossCountry = drive;
   tactical = next;
-  sessionStorage.setItem('lf.map', drive ? 'highway' : next ? 'yard' : 'station');
+  session.setItem('lf.map', drive ? 'highway' : next ? 'yard' : 'station');
   briefing();
 }
 function setRoad(active) {
@@ -906,7 +975,55 @@ function setRoad(active) {
 }
 let outbound,
   evacuees,
-  failedShots = 0;
+  failedShots = 0,
+  returnSeed;
+function saveGate() {
+  const { shots, kills, destroyed, hp, tires } = outbound;
+  const view = {};
+  for (const k of [
+    'arrived',
+    'chiefDown',
+    'collected',
+    'jammed',
+    'detected',
+    'wounded',
+    'shots',
+    'kills',
+    'heads',
+    'blastKills',
+    'calls',
+    'switches',
+    'dropTime',
+    'chaseTime',
+  ])
+    view[k] = evacuees[k];
+  return save('gate', runId, {
+    assignment,
+    sand,
+    time: Math.floor(elapsed),
+    failedShots,
+    seed: returnSeed,
+    outbound: { shots, kills, destroyed, hp, tires },
+    view,
+  });
+}
+function resumeGate() {
+  const gate = profile.data.gate;
+  const v = gate.view;
+  if (!invoke('YardResumeDrive', !!v.detected, !!v.wounded, !!v.collected, !!v.chiefDown, v.shots))
+    return failure();
+  runId = profile.data.active;
+  crossCountry = tactical = true;
+  sand = gate.sand;
+  applySettings();
+  prepare();
+  elapsed = gate.time;
+  evacuees = v;
+  outbound = gate.outbound;
+  failedShots = gate.failedShots;
+  returnSeed = gate.seed;
+  startEscape(true);
+}
 function driveOut() {
   const j = convoy();
   j.battle = roadCombat(j);
@@ -931,6 +1048,7 @@ function startEscape(retry = false) {
   const j = convoy(true);
   j.battle = roadCombat(j, {
     returning: true,
+    seed: returnSeed,
     chiefAlive: !evacuees.chiefDown,
     hp: Math.max(75, outbound.hp),
     tires: Math.max(85, outbound.tires),
@@ -956,6 +1074,7 @@ function roadFailure(j) {
   const fail = j.riding ? '车辆损毁' : '队员倒下';
   if (j.returning) {
     failedShots += j.battle.shots;
+    if (!saveGate()) return;
     modal(
       fail,
       '林澜和同伴尚未抵达营地。可从货场南门重试。\n时间和开火记录保留，回营后统一结算。',
@@ -1012,21 +1131,21 @@ function prepare() {
 }
 function begin() {
   if (!save('begin', runId)) return;
-  if (tactical) sessionStorage.setItem('lf.assignment', String(assignment));
+  if (tactical) session.setItem('lf.assignment', String(assignment));
   play();
   if (frame.journey) {
     road.draw(last);
     tip('靠近越野车点驾驶 · 轻推走，推满跑');
   } else if (tactical) {
     operation.ui(false);
-    if (!sessionStorage.getItem('lf.blastTutorial')) {
+    if (!session.getItem('lf.blastTutorial')) {
       tip('右前方红桶可引爆，木箱可击碎');
-      sessionStorage.setItem('lf.blastTutorial', '1');
+      session.setItem('lf.blastTutorial', '1');
     }
   }
 }
 function retryRun() {
-  sessionStorage.setItem('lf.repeat', sand ? 'sand' : 'clear');
+  session.setItem('lf.repeat', sand ? 'sand' : 'clear');
   location.reload();
 }
 function rescueResult(success, v) {
@@ -1175,14 +1294,17 @@ function qualityButton(back) {
     },
   ];
 }
+let unsavedPreferences = false;
 function savePreferences(back) {
   try {
     localStorage.setItem('lf.apk.preferences', JSON.stringify(settings));
+    unsavedPreferences = false;
   } catch {
-    tip('偏好仅本次生效');
+    unsavedPreferences = true;
   }
   applySettings();
   back();
+  if (unsavedPreferences && mode === 'play') tip('设置仅本次生效');
 }
 function configure(back = briefing) {
   const refresh = () => configure(back);
@@ -1221,7 +1343,7 @@ function configure(back = briefing) {
   el('copy').toggleAttribute('data-output-delay', delay >= 150);
   el('sheet').classList.add('config');
 }
-const runId = Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) =>
+let runId = Array.from(crypto.getRandomValues(new Uint32Array(4)), (x) =>
   x.toString(16).padStart(8, '0'),
 ).join('');
 function failure(retry = false) {
@@ -1233,11 +1355,18 @@ function failure(retry = false) {
   }
   if (option) {
     const summary =
-      '备份余额 ' + option.balance + '　/　' + (option.active ? '有未结算行动' : '上次行动已结束');
+      '备份余额 ' +
+      option.balance +
+      '　/　终端 Lv.' +
+      option.level +
+      '　/　通关 ' +
+      option.clears +
+      ' 次' +
+      (option.active ? '　·　有未结算行动' : '');
     return modal(
-      retry ? '恢复未完成' : '一份记录损坏',
+      retry ? '恢复未完成' : option.missing ? '缺少一份记录' : '一份记录损坏',
       summary +
-        '\n恢复会用备份替换损坏的记录，最近一次变更可能丢失。\n' +
+        '\n恢复会用备份补齐记录，最近一次变更可能丢失。\n' +
         (retry ? '请检查可用空间，再重新读取。' : '原有备份会保留。'),
       [
         ['重新读取', () => location.reload()],
@@ -1516,7 +1645,8 @@ function shop(message = '', view = 'blue') {
   );
 }
 try {
-  profile = openTrial(localStorage);
+  profile = initial ?? openTrial(localStorage);
+  initial = null;
   try {
     const prefs = JSON.parse(localStorage.getItem('lf.apk.preferences'));
     if (prefs) {
@@ -1529,7 +1659,32 @@ try {
     /* A malformed UI preference never blocks access to the trial profile. */
   }
   applySettings();
-  if (profile.data.active)
+  if (profile.data.gate) {
+    const gate = profile.data.gate;
+    modal(
+      '继续护送',
+      '两人已抵达货场南门。返程用时和开火记录保留到上一次存档。\n' +
+        '已用时 ' +
+        elapsedLabel(gate.time) +
+        '　·　回营后结算赏金。',
+      [
+        ['从南门继续', resumeGate],
+        [
+          '放弃本局',
+          () =>
+            modal('放弃返程？', '当前检查点将清除，本局不发放赏金。', [
+              ['返回', () => location.reload()],
+              [
+                '确定放弃',
+                () => {
+                  if (save('quit', profile.data.active)) location.reload();
+                },
+              ],
+            ]),
+        ],
+      ],
+    );
+  } else if (profile.data.active)
     modal('上局已中断', '该局尚未结算，已到账的赏金会保留。', [
       [
         '返回简报',
@@ -1539,9 +1694,9 @@ try {
       ],
     ]);
   else {
-    const retry = sessionStorage.getItem('lf.repeat');
+    const retry = session.getItem('lf.repeat');
     if (retry) {
-      sessionStorage.removeItem('lf.repeat');
+      session.setItem('lf.repeat', null);
       sand = retry === 'sand' && !!(profile.data.best || profile.data.yard);
       applySettings();
       prepare();

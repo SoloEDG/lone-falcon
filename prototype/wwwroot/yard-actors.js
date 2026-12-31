@@ -547,6 +547,9 @@ export function yardActors(scene, actors, crew, { ring, hatch, time }, plan, car
     get bolt() {
       return flight ? 0 : outgoing.bolt;
     },
+    get shoulder() {
+      return flight ? 0 : outgoing.shoulder;
+    },
     get kick() {
       return flight ? 0 : outgoing.kick;
     },

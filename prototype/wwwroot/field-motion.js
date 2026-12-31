@@ -1,5 +1,5 @@
 import * as T from './three.js';
-import { runWeight, strideLength } from './gait.js';
+import { bodyBalance, runWeight, strideLength } from './gait.js';
 
 const { lerp, clamp, smoothstep } = T.MathUtils;
 const tau = Math.PI * 2;
@@ -221,6 +221,7 @@ export function fieldMotion(root) {
   const inverse = new T.Quaternion(),
     hipInverse = new T.Quaternion(),
     euler = new T.Euler();
+  const loadShift = bodyBalance();
   let phase = 0,
     clock = 0,
     weight = 0,
@@ -234,6 +235,7 @@ export function fieldMotion(root) {
     carryLag = 0,
     lastYaw = root.rotation.y;
   function reset(index = 0) {
+    loadShift.reset();
     rifle.relax();
     chest.position.copy(spine);
     head.position.copy(neck);
@@ -321,6 +323,8 @@ export function fieldMotion(root) {
       // Complete the lifted part of the last step as momentum dies away.
       phase = (phase + Math.abs(yawStep) / 1.72 + dt * weight * 0.87) % 1;
     }
+    loadShift.update(dt, moving || speed >= 9 ? speed : 0, dt ? yawStep / dt : 0);
+    const bank = loadShift.bank * (1 - low) * (1 - fall) * (1 - focus * 0.75);
     const stride = travel * weight,
       lateral = Math.abs(across) * weight;
     // Walks briefly have two contacts, runs briefly have none. A longer
@@ -364,7 +368,8 @@ export function fieldMotion(root) {
     hips.position.x += -0.032 * peek + 0.009 * shift + 0.107 * fold + 0.078 * side;
     hips.position.z += -0.041 * inertia + 0.042 * flinch + 0.085 * buckle;
     hips.position.y = lerp(hips.position.y, 0.36 - 0.148 * fold, buckle);
-    hips.position.y -= 0.058 * compress + 0.079 * brace;
+    hips.position.x -= 0.146 * bank;
+    hips.position.y -= 0.058 * compress + 0.079 * brace + loadShift.compress * (1 - low);
     const hipTwist = (1 - down) * (-0.044 * sway - 0.088 * counter + 0.044 * turn + 0.015 * shift);
     hips.rotation.y = hipTwist;
     hipInverse.copy(hips.quaternion).invert();
@@ -478,7 +483,7 @@ export function fieldMotion(root) {
         0.24 * fold -
         0.27 * side -
         0.29 * throwing,
-      0.104 * peek -
+      bank + 0.104 * peek -
         0.055 * across * weight +
         0.027 * sway +
         0.045 * down * sway -
@@ -490,7 +495,7 @@ export function fieldMotion(root) {
     loadFrame.rotation.set(
       0.024 * carryLag + 0.085 * inertia - 0.019 * recoil,
       0.036 * sway - 0.045 * turn,
-      0.047 * sway + 0.018 * turn,
+      0.047 * sway + 0.018 * turn - 0.32 * bank,
     );
     loadFrame.position.y = loadY + 0.011 * carryLag + 0.004 * recoil;
     // Tuck the chin to the left of the stock and extend the neck as the
@@ -509,7 +514,7 @@ export function fieldMotion(root) {
         0.42 * fold -
         0.26 * check,
       -0.55 * twist + 0.22 * turn * (1 - down) + 0.038 * shift - 0.15 * flinch + glance,
-      -0.022 * sway + 0.16 * side - 0.068 * peek,
+      -0.71 * bank - 0.022 * sway + 0.16 * side - 0.068 * peek,
     );
     const wave = Math.max(throwing, signal > 0 ? Math.sin(Math.PI * signal) * (1 - down) : 0);
     const bob = (0.006 * breath + 0.018 * weight * load) * (1 - focus) * (1 - down);

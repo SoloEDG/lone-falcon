@@ -78,7 +78,16 @@ try {
     page.screenshot({ path: 'artifacts/' + (alley ? 'alley-' : '') + name + '.png' });
   await page.waitForTimeout(320);
   const retry = process.argv.includes('--escape-retry');
-  if (process.argv.includes('--expedition') || process.argv.includes('--escape') || retry) {
+  if (process.argv.includes('--road-taps')) {
+    const { roadTapsSmoke } = await import('./road-taps-smoke.mjs');
+    await roadTapsSmoke(page, click, shot);
+  } else if (process.argv.includes('--matrix')) {
+    const { matrixSmoke } = await import('./matrix-smoke.mjs');
+    await matrixSmoke(page, click, shot);
+  } else if (process.argv.includes('--reliability')) {
+    const { reliabilitySmoke } = await import('./reliability-smoke.mjs');
+    await reliabilitySmoke(page, click, shot);
+  } else if (process.argv.includes('--expedition') || process.argv.includes('--escape') || retry) {
     const { expeditionSmoke } = await import('./expedition-smoke.mjs');
     const escape = retry || process.argv.includes('--escape');
     await expeditionSmoke(page, click, shot, escape);

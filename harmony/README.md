@@ -1,10 +1,10 @@
-# 代号孤隼 0.7.1 鸿蒙工程
+# 代号孤隼 0.7.2 鸿蒙工程
 
 `EntryAbility` 以横屏启动 ArkWeb，游戏代码和素材从本地安装包导入。宿主按清单提供 `https://falcon.invalid/index.html` 及其子资源，不请求联网权限。存档使用同源 DOM Storage。应用失焦、退到后台或按系统返回键时暂停游戏，回到前台后由玩家继续。
 
 ## 在华为手机上调试
 
-1. 在仓库根目录准备 `artifacts/lone-falcon-0.7.1.apk`。如使用其他文件，设置 `HAP_APK`。如已有完整的发布版 `wwwroot`，也可以设置 `HAP_ASSETS`，此选项优先。
+1. 在仓库根目录准备 `artifacts/lone-falcon-0.7.2.apk`。如使用其他文件，设置 `HAP_APK`。如已有完整的发布版 `wwwroot`，也可以设置 `HAP_ASSETS`，此选项优先。
 2. 运行下面的命令生成包含离线资源的工程。输出目录必须是一个新目录，防止覆盖本地签名配置。
 
    ```bash
@@ -17,7 +17,7 @@
 
 ## 命令行构建
 
-`tools/build-hap.sh` 在临时目录中准备资源并调用 Hvigor，默认输出 `artifacts/lone-falcon-0.7.1-unsigned.hap`。脚本会检查横屏声明、权限、ArkTS 字节码、资源完整性，以及原生播放的三段音效能否按文件偏移直接读取。未签名 HAP 不能直接安装到华为真机，详见[应用签名问答](https://developer.huawei.com/consumer/cn/doc/App/agc-help-releasefaq-0000001110342644/)。
+`tools/build-hap.sh` 在临时目录中准备资源并调用 Hvigor，默认输出 `artifacts/lone-falcon-0.7.2-unsigned.hap`。脚本会检查横屏声明、权限、ArkTS 字节码、资源完整性，以及原生播放的三段音效能否按文件偏移直接读取。未签名 HAP 不能直接安装到华为真机，详见[应用签名问答](https://developer.huawei.com/consumer/cn/doc/App/agc-help-releasefaq-0000001110342644/)。
 
 - 配置 `DEVECO_SDK_HOME` 时使用官方 HarmonyOS SDK，目标为 `phone` 和 `tablet`。优先使用这个配置验证华为手机。
 - 未配置时使用 OpenHarmony API 20，通过 `OHOS_BASE_SDK_HOME` 指向包含 `20/` 子目录的 SDK 根目录。需要 ets、js、native、previewer、toolchains 五个组件。此配置只在临时副本中使用该 SDK 支持的 `default` 和 `tablet`。它可验证 ArkTS 编译和资源打包，不能作为华为手机发布包或真机验证结果。参阅[华为设备类型说明](https://developer.huawei.com/consumer/en/doc/doccenter-getting-started/module-configuration-file/)。

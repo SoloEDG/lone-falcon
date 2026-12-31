@@ -219,6 +219,15 @@ namespace Falcon.Domain
             Terrain = terrain ?? new YardTerrain();
         }
 
+        internal void RestoreAtGate(double laneX)
+        {
+            X = laneX;
+            Z = YardMap.ExitZ;
+            Ready = true;
+            Speed = Response = 0;
+            trail.Clear();
+        }
+
         internal void Respond(double x, double z, double delay)
         {
             Response = delay;

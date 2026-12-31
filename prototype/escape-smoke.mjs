@@ -68,13 +68,17 @@ export async function escapeSmoke(page, click, shot, retry = false) {
   assert.equal(escort.shots, 0);
   await click('action');
   await page.waitForSelector('#seating');
-  const loading = await stats(page);
+  let loading = await stats(page);
   assert.equal(loading.phase, 'Extracting');
   assert.equal(
     await page.evaluate(() => DotNet.invokeMethod('FalconTrial', 'YardResult', 0)),
     '0,,0',
   );
-  assert.deepEqual(await profile(page), pending);
+  let checkpoint = await profile(page);
+  assert.equal(checkpoint.gate.view.arrived, 2);
+  assert.equal(checkpoint.active, pending.active);
+  assert.equal(checkpoint.balance, pending.balance);
+  assert.equal(checkpoint.rev, pending.rev + 1);
   await page.waitForTimeout(1850);
   await shot('escape-boarding');
   if (retry) {
@@ -91,13 +95,31 @@ export async function escapeSmoke(page, click, shot, retry = false) {
       await page.mouse.up();
     }
     await shot('escape-destroyed');
-    assert.deepEqual(await profile(page), pending);
+    const updated = await profile(page);
+    assert.equal(updated.rev, checkpoint.rev + 1);
+    assert.equal(updated.active, checkpoint.active);
+    assert.equal(updated.balance, checkpoint.balance);
+    assert.ok(updated.gate.time > checkpoint.gate.time);
+    checkpoint = updated;
     assert.deepEqual(await stats(page), loading);
     await press('重试返程');
     await page.waitForSelector('#throttle');
     assert.equal(await page.locator('#velocity').innerText(), '00');
     assert.ok(await page.locator('#seating').isHidden());
-    assert.deepEqual(await profile(page), pending);
+    assert.deepEqual(await profile(page), checkpoint);
+    await page.reload();
+    await page.waitForSelector('nav button');
+    await shot('resume-gate');
+    await press('从南门继续');
+    await page.waitForSelector('#throttle');
+    loading = await stats(page);
+    assert.equal(loading.phase, 'Extracting');
+    assert.equal(loading.arrived, 2);
+    assert.equal(
+      await page.evaluate(() => DotNet.invokeMethod('FalconTrial', 'YardResult', 0)),
+      '0,,0',
+    );
+    assert.deepEqual(await profile(page), checkpoint);
     console.log('Failed escape, no early award, retry at the gate passed');
   }
   await page.waitForSelector('#rear');
@@ -123,7 +145,7 @@ export async function escapeSmoke(page, click, shot, retry = false) {
     await page.locator('#leg').filter({ hasText: '风电便道' }).waitFor();
     await shot('escape-detour');
     assert.deepEqual(await stats(page), loading);
-    assert.deepEqual(await profile(page), pending);
+    assert.deepEqual(await profile(page), checkpoint);
     await page.getByText('营救成功', { exact: true }).waitFor({ timeout: 58000 });
   } finally {
     await page.keyboard.up('f');
@@ -132,7 +154,9 @@ export async function escapeSmoke(page, click, shot, retry = false) {
   assert.equal((await stats(page)).phase, 'Safe');
   await shot('escape-result');
   const final = await profile(page);
-  assert.equal(final.rev, pending.rev + 1);
+  assert.equal(final.rev, checkpoint.rev + 1);
+  assert.equal(final.gate, undefined);
+  assert.ok(final.yard.fastest > checkpoint.gate.time);
   assert.equal(final.active, '');
   assert.equal(final.yard.clears, 1);
   const [points, rank, reward] = await page.evaluate(

@@ -82,3 +82,14 @@ test('knockback follows the shot direction, lands and stops short of cover', () 
   assert.equal(stagger(0.17, vector()).y, 0);
   assert.equal(Math.abs(stagger(0.34, vector()).z), 0);
 });
+
+test('first-person recoil returns past neutral once and settles before the next single shot', async () => {
+  const { shoulderImpulse } = await import('../prototype/wwwroot/flight.js');
+  for (const compact of [false, true]) {
+    assert.equal(shoulderImpulse(-0.01, compact), 0);
+    assert.ok(shoulderImpulse(0.02, compact) > 0.4);
+    assert.ok(shoulderImpulse(compact ? 0.089 : 0.16, compact) < 0);
+    assert.equal(shoulderImpulse(0.32, compact), 0);
+  }
+  assert.ok(shoulderImpulse(0.026, false) > shoulderImpulse(0.026, true));
+});

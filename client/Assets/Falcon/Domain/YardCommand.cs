@@ -104,6 +104,26 @@ namespace Falcon.Domain
             }
         }
 
+        // Restore the frozen scoring inputs only. The road owns passengers,
+        // vehicle physics and the eventual hand-off to CompleteDrive.
+        public bool ResumeDrive(bool detected, bool wounded, bool collected, bool chiefDown, int shots)
+        {
+            if (shots < 0 || Phase != YardPhase.Infiltrate || relayClaimed || TaskDone || Shots != 0)
+                return false;
+            relayClaimed = true;
+            X = 0;
+            Z = YardMap.ExitZ;
+            Civilians[0].RestoreAtGate(-1.2);
+            Civilians[1].RestoreAtGate(1.2);
+            Detected = detected;
+            Wounded = wounded;
+            TaskDone = collected;
+            if (chiefDown) Chief.Hit(true);
+            Shots = shots;
+            Phase = YardPhase.Extracting;
+            return true;
+        }
+
         // Reaching the yard exit is only a hand-off. The pending mission
         // has no payable result and is frozen until the convoy arrives.
         public bool CompleteDrive(bool safe, int shots)

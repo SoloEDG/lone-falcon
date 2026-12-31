@@ -2,8 +2,8 @@
   "app": {
     "bundleName": "game.lonefalcon.trial",
     "vendor": "Lone Falcon",
-    "versionCode": 21,
-    "versionName": "0.7.1",
+    "versionCode": 22,
+    "versionName": "0.7.2",
     "icon": "$media:falcon",
     "label": "$string:app_name"
   }

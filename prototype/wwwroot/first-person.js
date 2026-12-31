@@ -32,11 +32,12 @@ function finishMap() {
     for (let x = 0; x < 256; x++) {
       const i = 4 * (row * 256 + x);
       grain.data[i + 1] = 148 + random() * 83 + stripe;
+      grain.data[i + 2] = 83 + stripe * 3 + random() * 91;
       grain.data[i + 3] = 255;
     }
   }
   brush.putImageData(grain, 0, 0);
-  brush.strokeStyle = '#da4f00';
+  brush.strokeStyle = '#d568ef';
   for (let i = 0; i < 104; i++) {
     const x = random() * 256,
       y = random() * 256;
@@ -110,6 +111,20 @@ function buildReceiver(rig, metal) {
   b(ice, 0, 0.04, 0.091, 0.054, 0.014, 0.306, 0.006);
   b(slate, 0, 0.048, 0.091, 0.031, 0.006, 0.278, 0.002);
   b(bone, 0, 0.052, 0.093, 0.017, 0.003, 0.25);
+  // Inlaid sight rail, alternating engraved witness marks and two
+  // captive screws. All added detail stays in the receiver's one draw.
+  b(black, 0, 0.0538, 0.104, 0.013, 0.0014, 0.191);
+  b(copper, 0, 0.0548, 0.105, 0.002, 0.001, 0.162);
+  for (let i = 0; i < 13; i++) {
+    const z = 0.021 + i * 0.013;
+    b(i % 3 ? edge : amber, -0.006, 0.055, z, i % 3 ? 0.004 : 0.009, 0.001, 0.002);
+  }
+  for (const z of [0.028, 0.166]) {
+    for (const sign of [-1, 1]) {
+      add(new T.CylinderGeometry(0.0045, 0.005, 0.0016, 10), slate, 0.02 * sign, 0.047, z);
+      b(black, 0.02 * sign, 0.048, z, 0.005, 0.0007, 0.0014);
+    }
+  }
   b(amber, 0, 0.013, 0.185, 0.087, 0.067, 0.024, 0.011);
   b(black, 0, 0.014, 0.235, 0.089, 0.07, 0.029, 0.012);
   b(slate, 0, -0.004, 0.294, 0.075, 0.076, 0.113, 0.018);
@@ -247,10 +262,10 @@ export function firstPerson(scene, maps, hero) {
   const metal = new T.MeshStandardMaterial({
     vertexColors: true,
     metalness: 0.47,
-    roughness: 0.49,
+    roughness: 0.54,
     roughnessMap: finishMap(),
     envMap: maps.reflection,
-    envMapIntensity: 1.24,
+    envMapIntensity: 1.14,
   });
   const fabric = new T.MeshStandardMaterial({
     vertexColors: true,
@@ -266,11 +281,21 @@ export function firstPerson(scene, maps, hero) {
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.held = held;
       if (mat === metal)
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
-           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.58,.62,.63), texelRoughness.r * .42);`,
-        );
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <roughnessmap_fragment>',
+            `#include <roughnessmap_fragment>
+           float lacquer = smoothstep(.22,.52,max(diffuseColor.r,diffuseColor.b));
+           float nick = texelRoughness.r;
+           diffuseColor.rgb *= .914 + .156 * texelRoughness.b;
+           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.49,.55,.58), nick * .46);
+           roughnessFactor = clamp(roughnessFactor + .10 * lacquer - .055 * nick, .23, .76);`,
+          )
+          .replace(
+            '#include <metalnessmap_fragment>',
+            `#include <metalnessmap_fragment>
+           metalnessFactor = mix(.65,.22,lacquer) + .23 * nick;`,
+          );
       shader.vertexShader =
         'uniform float held;\n' +
         shader.vertexShader.replace(
@@ -362,14 +387,16 @@ export function firstPerson(scene, maps, hero) {
     const cycle = stride * Math.PI * 2;
     const roll = motion * rate * Math.sin(cycle - 0.19) * (0.73 + 0.39 * running);
     const load = Math.cos(2 * cycle - 0.76 - 1.45 * running);
-    const rise = rate * (0.002 * Math.sin(2.3 * clock) -
-      motion * ((0.0033 + 0.0031 * running) * load + 0.008 * running));
+    const rise =
+      rate *
+      (0.002 * Math.sin(2.3 * clock) -
+        motion * ((0.0033 + 0.0031 * running) * load + 0.008 * running));
     const t = reload ? clamp(1 - reload / (compact ? 1.1 : 1.35), 0, 1) : 0;
     const palm = smoothstep(t, 0.09, 0.3) - smoothstep(t, 0.71, 0.91);
     const remove = smoothstep(t, 0.31, 0.46) - smoothstep(t, 0.54, 0.69);
     const tilt = smoothstep(t, 0, 0.27) - smoothstep(t, 0.72, 1);
     const zoom = smoothstep(focus, 0, 0.65);
-    const recoil = still ? 0 : kick;
+    const recoil = still ? 0 : kick * (1 - 0.4 * zoom);
     // The bolt follows the cycling action. A full reload seats the stick
     // magazine before the off hand sweeps back onto the charging handle.
     const rack = compact ? smoothstep(t, 0.68, 0.769) - smoothstep(t, 0.799, 0.883) : 0;
@@ -402,10 +429,16 @@ export function firstPerson(scene, maps, hero) {
         0.13 * prepare,
       (1 - zoom) * (compact ? 0.215 : 0.128) +
         0.014 * turn * rate +
+        0.006 * recoil +
         0.32 * stow -
         0.27 * tilt +
         0.19 * lower,
-      -0.025 + 0.014 * roll - (compact ? 0.71 : 0.54) * tilt - 0.29 * lower - 0.065 * prepare,
+      -0.025 +
+        0.014 * roll +
+        0.019 * recoil -
+        (compact ? 0.71 : 0.54) * tilt -
+        0.29 * lower -
+        0.065 * prepare,
       'YXZ',
     );
     magazine.position.set(

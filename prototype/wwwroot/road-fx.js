@@ -307,7 +307,7 @@ export function roadFX(scene, maps, truck, renderer) {
       fx.muzzle(b.muzzle.x, b.muzzle.y, b.muzzle.z, b.gunYaw, b.flash, still);
     for (const a of b.actors) {
       if (!a.active || Math.abs(a.z - j.z) > (fast ? 95 : 128)) continue;
-      const hit = still ? 0 : a.hit || 0;
+      const hit = still || a.contactDelay > 0 ? 0 : a.hit || 0;
       const fade = a.alive ? 1 : 1 - 0.86 * ease(a.death, 0.017, 0.59);
       tint.setRGB(fade * (1 + hit * 0.85), fade * (1 - hit * 0.16), fade * (1 - hit * 0.36));
       if (a.kind === 'truck') carrier(a, still);

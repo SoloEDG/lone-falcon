@@ -27,15 +27,21 @@ export function frameBudget() {
     if (dt <= 0 || dt > 0.25) return false;
     elapsed += dt;
     frames++;
-    if (dt > 0.04) missed++;
+    // At 35 FPS every frame misses the 60 Hz target, even though none
+    // exceed 40 ms. Keep 50 Hz displays out of the slow-frame counter.
+    if (dt > 0.024) missed++;
     const severe = frames >= 6 && elapsed / frames > 0.075;
     if (elapsed < 2 && !severe) return false;
     const previous = tier;
     // React sooner when even six consecutive frames average over 75 ms.
     // Keep this emergency tier until sustained headroom permits recovery.
     if (severe) tier = Math.min(3, tier + 1);
-    else if (missed > frames * 0.24 && tier < 2) tier++;
-    smooth = missed < frames * 0.03 && elapsed / frames < 0.026 ? smooth + 1 : 0;
+    else if (
+      (missed > frames * 0.42 || (missed > frames * 0.24 && elapsed / frames > 0.024)) &&
+      tier < 2
+    )
+      tier++;
+    smooth = missed < frames * 0.03 && elapsed / frames < 0.019 ? smooth + 1 : 0;
     if (smooth >= 4) {
       tier = Math.max(0, tier - 1);
       smooth = 0;

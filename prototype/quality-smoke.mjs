@@ -55,7 +55,13 @@ export async function qualitySmoke(page) {
       const ms = Math.round((performance.now() - start) * 10) / 10;
       const prep = draws - before;
       world.render(f);
-      samples.push({ ms, prep, links: links - startLinks, width: gl.drawingBufferWidth });
+      samples.push({
+        triangles: renderer.info.render.triangles,
+        ms,
+        prep,
+        links: links - startLinks,
+        width: gl.drawingBufferWidth,
+      });
     }
     const switchTo = (fast) => sample(() => world.quality(fast));
     const frame = () => new Promise(requestAnimationFrame);
@@ -91,6 +97,15 @@ export async function qualitySmoke(page) {
       await frame();
       const extraWarmups = hdr - warmed;
       const textureDelta = renderer.info.memory.textures - memory;
+      // A fixed 30 Hz simulation or a series of snapshots must not be
+      // interpreted as dropped display frames. Only a slow display may adapt.
+      f.dt = 1 / 30;
+      const normalWidth = gl.drawingBufferWidth;
+      for (let i = 0; i < 67; i++) world.render(f, 1 / 60);
+      const stableWidth = gl.drawingBufferWidth;
+      f.dt = 1 / 60;
+      for (let i = 0; i < 110; i++) world.render(f, 1 / 35);
+      const adaptiveWidth = gl.drawingBufferWidth;
       const target = initial.guards[0];
       Object.assign(f, {
         first: false,
@@ -129,6 +144,9 @@ export async function qualitySmoke(page) {
         warmed,
         extraWarmups,
         textureDelta,
+        normalWidth,
+        stableWidth,
+        adaptiveWidth,
         tracking: hdr - before,
         gameplayLinks,
         shotLinks: links - programs,
@@ -143,8 +161,15 @@ export async function qualitySmoke(page) {
     assert.equal(sample.prep, 0, 'settings must not synchronously redraw the scene');
     assert.equal(sample.links, 0, 'switch and first direct frame share programs');
   }
+  const [high, fast] = report.samples;
+  assert.ok(
+    fast.triangles > 0 && high.triangles - fast.triangles >= 9000,
+    'economy mode should drop decorative geometry in the first-person yard',
+  );
   assert.ok(report.samples[0].width >= report.fastWidth);
   assert.equal(report.samples[1].width, report.fastWidth);
+  assert.equal(report.stableWidth, report.normalWidth);
+  assert.ok(report.adaptiveWidth < report.stableWidth);
   assert.equal(report.cancelled, 0);
   assert.equal(report.warmed, Number(report.supported));
   assert.equal(report.extraWarmups, 0);

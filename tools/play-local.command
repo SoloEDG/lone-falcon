@@ -8,7 +8,7 @@ from zipfile import ZipFile
 import webbrowser
 
 ROOT = Path(__file__).resolve().parent
-DEFAULT = ROOT.parent / 'artifacts' / 'lone-falcon-0.7.1.apk'
+DEFAULT = ROOT.parent / 'artifacts' / 'lone-falcon-0.7.2.apk'
 TYPES = {
     '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
     '.wasm': 'application/wasm', '.json': 'application/json', '.glb': 'model/gltf-binary',
