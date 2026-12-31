@@ -1,6 +1,7 @@
 asset_id,path,creator,source_url,license,commercial_scope,modification_rights,proof_id,verified_at
 wechat-sdk,client/Packages/manifest.json,wechat-miniprogram,https://github.com/wechat-miniprogram/minigame-tuanjie-transform-sdk/blob/915d4bf4f60ef0cd1c29316a8d67257185d609a7/LICENSE,MIT,SDK仓库许可范围内须保留版权与许可声明,允许,915d4bf4f60ef0cd1c29316a8d67257185d609a7,2026-12-16
 three-0.165.0,prototype/package-lock.json,three.js authors,https://github.com/mrdoob/three.js/blob/r165/LICENSE,MIT,保留版权与许可声明,允许,APK内assets/THREE-LICENSE.txt,2026-12-18
+meshoptimizer-0.22.0,prototype/package-lock.json,Arseny Kapoulkine,https://github.com/zeux/meshoptimizer,MIT,仅用于离线生成模型不随APK分发,允许,prototype/node_modules/meshoptimizer/LICENSE.md,2026-12-29
 ph-goegap,prototype/wwwroot/art/goegap.jpg,Poly Haven,https://polyhaven.com/a/goegap,CC0-1.0,可商用,允许转码缩放与重着色,https://polyhaven.com/license,2026-12-18
 ph-gravelly_sand,prototype/wwwroot/art/gravelly_sand.jpg|prototype/wwwroot/art/gravelly_sand_nor_gl.jpg,Poly Haven,https://polyhaven.com/a/gravelly_sand,CC0-1.0,可商用,允许转码缩放与重着色,https://polyhaven.com/license,2026-12-18
 ph-rocks_ground_08,prototype/wwwroot/art/rocks_ground_08.jpg|prototype/wwwroot/art/rocks_ground_08_nor_gl.jpg,Poly Haven,https://polyhaven.com/a/rocks_ground_08,CC0-1.0,可商用,允许转码缩放与重着色,https://polyhaven.com/license,2026-12-18
@@ -12,5 +13,15 @@ ph-fabric_pattern_07,prototype/wwwroot/art/fabric_pattern_07_nor_gl.jpg,Poly Hav
 ph-painted_metal_shutter,prototype/wwwroot/art/painted_metal_shutter.jpg,Poly Haven,https://polyhaven.com/a/painted_metal_shutter,CC0-1.0,可商用,允许转码缩放与重着色,https://polyhaven.com/license,2026-12-18
 ph-red_brick_03,prototype/wwwroot/art/red_brick_03.jpg,Poly Haven,https://polyhaven.com/a/red_brick_03,CC0-1.0,可商用,允许转码缩放与重着色,https://polyhaven.com/license,2026-12-18
 mh-head-hands,prototype/wwwroot/art/rescuer.glb,MakeHuman Community,https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data,CC0-1.0,仅人体核心资产可商用,允许变形裁切与重新绑定,base.obj 和 asian-male-young.target 文件头,2026-12-18
+mh-cast-targets,prototype/wwwroot/cast-face.js,MakeHuman Community,https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data,CC0-1.0,仅人体核心资产可商用,允许变形裁切与重新绑定,7 个形态文件头（成年女性、老年男性、体型及双耳缩放与角度）,2026-12-31
 mh-skin,prototype/wwwroot/art/skin.jpg,MakeHuman Community,https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html,CC0-1.0,可商用,允许转码缩放,middleage_asian_male.mhmat 文件头,2026-12-18
 d01-brief,prototype/wwwroot/art/portrait.jpg,本项目 AI 生成,docs/art/d01-portrait-v1.png,项目设定图,仅本次试玩使用,简报用 JPEG 副本,docs/首关写实美术方案.md,2026-12-18
+yard-report0,prototype/wwwroot/sfx/report0.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,裁切及分层混音,qa/android.md,2026-12-30
+yard-report1,prototype/wwwroot/sfx/report1.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,裁切及分层混音,qa/android.md,2026-12-30
+yard-report2,prototype/wwwroot/sfx/report2.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,裁切及分层混音,qa/android.md,2026-12-30
+yard-magazine,prototype/wwwroot/sfx/magazine.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,裁切及分层混音,qa/android.md,2026-12-30
+yard-rotor,prototype/wwwroot/sfx/rotor.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,均衡及重采样,qa/android.md,2026-12-30
+yard-compact,prototype/wwwroot/sfx/compact.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,剪辑及重采样,qa/android.md,2026-12-30
+yard-blast,prototype/wwwroot/sfx/blast.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,分层剪辑及重采样,qa/android.md,2026-12-31
+yard-crack,prototype/wwwroot/sfx/crack.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,分层剪辑及重采样,qa/android.md,2026-12-31
+yard-vent,prototype/wwwroot/sfx/vent.wav,本项目使用 OpenAI Sound 生成,本地生成,项目音效,本次离线试玩,分层剪辑及重采样,qa/android.md,2026-12-31

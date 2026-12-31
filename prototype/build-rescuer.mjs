@@ -2,6 +2,9 @@
 import * as T from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { bakeOcclusion } from './bake-occlusion.mjs';
+import { buildEquipment, bindHands } from './build-equipment.mjs';
+import { MeshoptSimplifier } from 'meshoptimizer';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 const unzip = (name) =>
@@ -29,11 +32,21 @@ function joint(name, parent, x, y, z) {
   (parent ? bones[index[parent]] : root).add(b);
   index[name] = bones.length;
   bones.push(b);
+  return b;
 }
 joint('Hips', null, 0, 0.936, 0);
 joint('Chest', 'Hips', 0, 1.06, 0);
 joint('Head', 'Chest', 0, 1.557, -0.032);
-joint('Carry', 'Chest', -0.112, 1.32, 0.386);
+// Store the rifle in its own frame, +Y up and -Z forward. The rest pose
+// puts it across the pack. Aiming can rotate it about the shoulder directly.
+const carry = joint('Carry', 'Chest', -0.112, 1.32, 0.406);
+carry.userData.muzzle = [0, 0, -0.576];
+carry.quaternion.setFromRotationMatrix(
+  new T.Matrix4()
+    .makeBasis(V(0, 0, -1), V(1, 0, 0), V(0, -1, 0))
+    .premultiply(new T.Matrix4().makeRotationZ(-0.206)),
+);
+joint('Magazine', 'Carry', ...bind.Carry.toArray());
 for (const s of [-1, 1]) {
   const k = s < 0 ? 'L' : 'R';
   joint(k + 'Thigh', 'Hips', s * 0.101, 0.936, 0);
@@ -42,6 +55,9 @@ for (const s of [-1, 1]) {
   joint(k + 'Arm', 'Chest', s * 0.201, 1.445, 0);
   joint(k + 'Elbow', k + 'Arm', s * 0.253, 1.137, 0);
 }
+const bone = (name) => bones[index[name]];
+bindHands(joint);
+joint('Load', 'Chest', 0, 1.419, 0.15);
 root.updateMatrixWorld(true);
 const skeleton = new T.Skeleton(bones),
   batches = {};
@@ -53,6 +69,7 @@ function add(mat, part, shape, color, shading, weight) {
     bones: [],
     weights: [],
     indices: [],
+    distant: [],
   });
   const start = g.positions.length / 3,
     a = shape.attributes,
@@ -61,10 +78,38 @@ function add(mat, part, shape, color, shading, weight) {
   for (let i = 0; i < a.position.count; i++) {
     p.fromBufferAttribute(a.position, i);
     let [second, t] = weight ? weight(p) : [part, 0];
+    if (mat === 'Pack') {
+      second = 'Load';
+      t = T.MathUtils.smoothstep(p.z, 0.125, 0.22);
+    }
     g.positions.push(...p.toArray());
     g.bones.push(index[part], index[second], 0, 0);
     g.weights.push(1 - t, t, 0, 0);
-    g.uv.push(a.uv.getX(i), a.uv.getY(i));
+    // Box faces previously repeated the same weave on a buckle and an
+    // entire pack. Project in bind metres so it stays attached to the rig.
+    if (
+      (mat === 'Pack' ||
+        mat === 'Rescuer' ||
+        mat === 'Patrol' ||
+        mat === 'Kit' ||
+        mat === 'Rifle') &&
+      a.normal
+    ) {
+      // Use the longest projected axis on curved fittings without
+      // changing coordinate frames between the corners of a triangle.
+      const n = a.normal;
+      const face = shape.type === 'BoxGeometry';
+      const nx = face ? Math.abs(n.getX(i)) : 0,
+        ny = face ? Math.abs(n.getY(i)) : 0,
+        nz = face ? Math.abs(n.getZ(i)) : 0;
+      const scale = mat === 'Rifle' ? 4.8 : 3.2;
+      if (face)
+        g.uv.push(
+          scale * (nx > nz && nx > ny ? p.z : p.x),
+          scale * (ny > nx && ny > nz ? p.z : p.y),
+        );
+      else g.uv.push((p.x + 0.56 * p.z) * scale, (p.y + 0.31 * p.z) * scale);
+    } else g.uv.push(a.uv.getX(i), a.uv.getY(i));
     g.colors.push(
       ...base
         .clone()
@@ -72,8 +117,15 @@ function add(mat, part, shape, color, shading, weight) {
         .toArray(),
     );
   }
-  for (let i = 0; i < (shape.index?.count ?? a.position.count); i++)
-    g.indices.push(start + (shape.index?.getX(i) ?? i));
+  // Tiny fasteners and cabling disappear below a pixel in the distant
+  // silhouette. Keep them in the close rig, including in the optic.
+  shape.computeBoundingSphere();
+  const distant = shape.boundingSphere.radius > 0.033 || part.includes('Wrist');
+  for (let i = 0; i < (shape.index?.count ?? a.position.count); i++) {
+    const id = start + (shape.index?.getX(i) ?? i);
+    g.indices.push(id);
+    if (distant) g.distant.push(id);
+  }
 }
 function box(mat, part, color, x, y, z, w, h, d, angle = 0, r = 0.006) {
   add(mat, part, new RoundedBoxGeometry(w, h, d, 1, r).rotateZ(angle).translate(x, y, z), color);
@@ -83,7 +135,7 @@ function ball(mat, part, color, x, y, z, w, h, d) {
 }
 // Loft cloth around measured cross sections. Blend at elbows, knees and waist.
 function cloth(mat, part, color, x, z, rings, wrinkle, weight) {
-  const n = 24,
+  const n = 20,
     points = [],
     uv = [],
     faces = [],
@@ -98,7 +150,8 @@ function cloth(mat, part, color, x, z, rings, wrinkle, weight) {
         1 + wrinkle * (0.52 * fold + 0.25 * Math.sin(a * 7 + 13 * y) + 0.32 * (rand() - 0.5));
       const wave = wrinkle * 0.058 * Math.sin(2 * a + 12 * y);
       points.push(x + dx + w * f * Math.sin(a), y + wave, z + dz + d * f * Math.cos(a));
-      shades.push(0.87 + wrinkle * (1.5 * fold + rand() - 0.7));
+      const seam = i === 5 || i === 15 ? 0.085 : 0;
+      shades.push(0.89 - seam + wrinkle * (1.94 * fold + rand() - 0.71));
       uv.push(i / n, y);
       if (i < n && j) faces.push(u - n - 1, u - n, u, u - n, u + 1, u);
     }
@@ -110,8 +163,7 @@ function cloth(mat, part, color, x, z, rings, wrinkle, weight) {
   add(mat, part, shape, color, (_, i) => shades[i], weight);
 }
 const ramp = (part, lo, hi) => (p) => [part, T.MathUtils.smoothstep(p.y, lo, hi)];
-const canvas = 0x766344,
-  trim = 0x46382c,
+const trim = 0x46382c,
   black = 0x23201b,
   ash = 0xb49b74;
 cloth(
@@ -286,7 +338,7 @@ for (const s of [-1, 1]) {
       n % 2 ? 0.08 : -0.08,
     );
 }
-// Keep the original face and hand topology and UV seams, discard the hidden body and helpers.
+// Keep the face and its original UV seams. Gloves replace the open hand topology.
 const vertices = [],
   uvs = [],
   faces = [];
@@ -328,7 +380,7 @@ function anatomy(part, test, convert) {
 }
 anatomy(
   'Head',
-  (p) => p.y > 5.21,
+  (p) => p.y > 5.51 && (p.y > 5.96 || Math.abs(p.x) < 0.87),
   (p) =>
     p
       .multiplyScalar(0.108)
@@ -336,106 +388,16 @@ anatomy(
       .applyAxisAngle(V(0, 1, 0), pi),
 );
 for (const s of [-1, 1]) {
-  const wrist = V(4.32 * s, 2.02, 1.47),
-    q = new T.Quaternion().setFromUnitVectors(V(s * 0.85, -0.86, 1.37).normalize(), V(0, -1, 0));
-  anatomy(
-    (s < 0 ? 'L' : 'R') + 'Elbow',
-    (p) => s * p.x > 4.02 && p.z > 1.05,
-    (p) =>
-      p
-        .sub(wrist)
-        .applyQuaternion(q)
-        .multiplyScalar(0.099)
-        .add(V(s * 0.257, 0.854, 0)),
-  );
-  ball('Kit', 'Head', 0xada292, s * 0.033, 1.693, -0.127, 0.013, 0.012, 0.013);
-  ball('Kit', 'Head', 0x271912, s * 0.033, 1.693, -0.138, 0.006, 0.006, 0.004);
+  ball('Kit', 'Head', 0xb6a899, s * 0.033, 1.693, -0.127, 0.013, 0.009, 0.013);
+  ball('Kit', 'Head', 0x271912, s * 0.033, 1.693, -0.138, 0.0055, 0.005, 0.004);
+  ball('Kit', 'Head', 0x241913, s * 0.035, 1.71, -0.131, 0.024, 0.004, 0.004);
 }
-// Short, irregular crop, graded at the nape.
-for (let i = 0; i < 540; i++) {
-  const a = rand() * pi * 2,
-    t = (1.42 + 0.51 * Math.cos(a) + rand() * 0.16) * Math.sqrt(rand());
-  const x = 0.092 * Math.sin(t) * Math.sin(a),
-    z = 0.114 * Math.sin(t) * Math.cos(a) - 0.033,
-    y = 1.71 + 0.116 * Math.cos(t);
-  const g = new T.ConeGeometry(0.012 + rand() * 0.007, 0.017 + rand() * 0.019, 4);
-  g.rotateZ(-x * 7 - 0.36)
-    .rotateX((z + 0.03) * 10)
-    .translate(x, y, z);
-  add('Kit', 'Head', g, [0x32271e, 0x271d18, 0x201b15, 0x44342a][i % 4]);
-}
-ball('Kit', 'Head', 0x241a16, 0, 1.745, -0.028, 0.091, 0.088, 0.109);
-ball('Kit', 'Head', 0x2c211b, 0, 1.705, 0.022, 0.084, 0.098, 0.064);
-const pack = (...args) => box('Pack', 'Chest', ...args);
-cloth(
-  'Pack',
-  'Chest',
-  canvas,
-  0,
-  0.201,
-  [
-    [0.914, 0.108, 0.047],
-    [0.939, 0.168, 0.082],
-    [0.983, 0.179, 0.097],
-    [1.08, 0.181, 0.107],
-    [1.121, 0.172, 0.1],
-    [1.194, 0.179, 0.111],
-    [1.306, 0.174, 0.107],
-    [1.35, 0.176, 0.102],
-    [1.398, 0.168, 0.1],
-    [1.43, 0.146, 0.077],
-    [1.449, 0.097, 0.047],
-    [1.451, 0.008, 0.01],
-  ],
-  0.08,
-);
-for (const s of [-1, 1]) {
-  pack(trim, s * 0.15, 1.477, 0.01, 0.058, 0.053, 0.247, s * 0.18, 0.023);
-  for (const sign of [-1, 1])
-    pack(trim, s * 0.15, 1.29, sign * 0.13, 0.057, 0.422, 0.046, -s * 0.108, 0.018);
-  pack(canvas, s * 0.165, 1.083, 0.215, 0.091, 0.208, 0.156, 0, 0.033);
-  pack(trim, s * 0.163, 1.166, 0.22, 0.105, 0.047, 0.169, 0, 0.016);
-  pack(trim, s * 0.143, 1.216, 0.289, 0.035, 0.437, 0.022, -s * 0.094);
-  for (const y of [1.015, 1.253, 1.35]) {
-    pack(trim, s * 0.126, y, 0.319, 0.153, 0.032, 0.018, s * 0.25);
-    pack(black, s * 0.135, y + 0.003, 0.333, 0.039, 0.046, 0.014, s * 0.25);
-    pack(ash, s * 0.135, y + 0.003, 0.34, 0.021, 0.026, 0.005, s * 0.25);
-  }
-}
-pack(trim, 0.02, 1.17, 0.297, 0.226, 0.29, 0.094, 0.04, 0.046);
-pack(canvas, 0.02, 1.161, 0.32, 0.215, 0.268, 0.08, 0.04, 0.032);
-for (let i = 0; i < 4; i++)
-  pack(0x514530, 0.028, 1.081 + i * 0.046, 0.36, 0.193, 0.026, 0.01, 0.04);
-pack(canvas, 0, 1.36, 0.277, 0.278, 0.109, 0.111, 0.035, 0.043);
-pack(trim, 0, 1.395, 0.272, 0.235, 0.018, 0.123);
-pack(0xe97525, 0.164, 1.302, 0.343, 0.024, 0.154, 0.009, 0.196);
-pack(0xe49546, 0.162, 1.355, 0.345, 0.026, 0.017, 0.01, 0.196);
-// Rifle is a separate skinned mesh. Local axis follows the sling on the left side of the pack.
-const gun = (g, color) =>
-  add('Rifle', 'Carry', g.rotateZ(-0.206).translate(-0.112, 1.32, 0.386), color);
-const plate = (x, y, w, h, d, c, angle = 0) =>
-  gun(new RoundedBoxGeometry(w, h, d, 1, 0.005).rotateZ(angle).translate(x, y, 0), c);
-const tube = (x, y, r, h, c) => gun(new T.CylinderGeometry(r, r, h, 14).translate(x, y, 0), c);
-const steel = 0x393636,
-  graphite = 0x242323,
-  walnut = 0x906846;
-plate(0, 0, 0.066, 0.29, 0.059, steel);
-plate(0.018, -0.051, 0.052, 0.11, 0.061, walnut);
-plate(0.004, -0.157, 0.043, 0.099, 0.046, walnut, -0.4);
-plate(-0.014, -0.303, 0.081, 0.221, 0.055, walnut, 0.055);
-plate(-0.009, -0.404, 0.108, 0.026, 0.059, graphite);
-plate(-0.046, -0.077, 0.074, 0.039, 0.042, steel, 0.15);
-plate(0.008, 0.206, 0.061, 0.191, 0.056, walnut);
-tube(0, 0.419, 0.013, 0.253, steel);
-tube(0, 0.528, 0.019, 0.087, graphite);
-tube(0, 0.314, 0.018, 0.037, graphite);
-for (let n = 0; n < 8; n++) plate(0.004, 0.154 + 0.017 * n, 0.051, 0.007, 0.058, graphite);
-for (const y of [0.121, -0.012]) plate(0.042, y, 0.078, 0.017, 0.032, steel);
-tube(0.081, 0.048, 0.021, 0.227, graphite);
-for (const y of [-0.06, 0.145, 0.166, 0.111, 0.022]) tube(0.081, y, 0.027, 0.022, steel);
-tube(0.081, 0.183, 0.026, 0.006, 0xb98c57);
-plate(0.004, -0.281, 0.088, 0.037, 0.068, trim);
-plate(0.009, 0.234, 0.069, 0.029, 0.069, trim);
+// Close crop below the cap seam, including the reduced detail mesh.
+ball('Kit', 'Head', 0x241a16, 0, 1.739, -0.028, 0.088, 0.077, 0.102);
+ball('Kit', 'Head', 0x2c211b, 0, 1.704, 0.023, 0.083, 0.096, 0.061);
+buildEquipment({ add, bone, cloth });
+// Embed just the coarse indices. Both distances use the same UVs, bones and animation.
+await MeshoptSimplifier.ready;
 for (const [name, data] of Object.entries(batches)) {
   const g = new T.BufferGeometry();
   for (const [attr, values, size] of [
@@ -448,6 +410,24 @@ for (const [name, data] of Object.entries(batches)) {
   g.setAttribute('skinIndex', new T.Uint16BufferAttribute(data.bones, 4));
   g.setIndex(data.indices);
   g.computeVertexNormals();
+  // End caps and UV seams may share coincident points. Remove undefined
+  // normal directions on these vertices before exporting the GLB.
+  const normals = g.attributes.normal;
+  for (let i = 0; i < normals.count; i++)
+    if (normals.getX(i) === 0 && normals.getY(i) === 0 && normals.getZ(i) === 0)
+      normals.setXYZ(i, 0, 1, 0);
+  {
+    const source = data.distant;
+    const [reduced] = MeshoptSimplifier.simplify(
+      new Uint32Array(source),
+      g.attributes.position.array,
+      3,
+      3 * Math.floor(source.length / 30),
+      name === 'Skin' ? 0.0048 : 0.015,
+    );
+    g.userData.farIndices = Array.from(reduced);
+    console.log(name, data.indices.length / 3, '→', reduced.length / 3, 'triangles');
+  }
   const mat = new T.MeshStandardMaterial({
     name,
     vertexColors: true,
@@ -459,6 +439,17 @@ for (const [name, data] of Object.entries(batches)) {
   m.name = name;
   m.bind(skeleton);
   root.add(m);
+}
+for (const group of [
+  ['Skin', 'Kit', 'Jacket'],
+  ['Rescuer', 'Pack'],
+  ['Rifle'],
+  ['Patrol'],
+  ['Mechanic'],
+  ['Fitter'],
+  ['Station'],
+]) {
+  bakeOcclusion(...group.map((name) => root.getObjectByName(name).geometry));
 }
 // Independent clips allow transitions between walking, running, vaulting and cover.
 const animations = [];
@@ -472,9 +463,13 @@ for (const [name, seconds, pose, speed] of [
   ['Crawl', 1, 2, 0.55],
   ['Vault', 0.42, 3, 0],
   ['Aim', 1, 0, 0],
+  ['WatchDoor', 3.9, 1, 0],
+  ['Shield', 3.1, 1, 0],
 ]) {
   const times = Array.from({ length: 25 }, (_, i) => (i * seconds) / 24),
     tracks = [],
+    alert = name === 'WatchDoor',
+    waiting = alert || name === 'Shield',
     low = pose === 1,
     down = pose === 2,
     over = pose === 3;
@@ -504,12 +499,31 @@ for (const [name, seconds, pose, speed] of [
       }),
     ),
   );
-  rotate('Chest', (a) => [
-    down ? -1.52 : over ? -0.81 : low ? -0.48 : -0.064 - speed * 0.27 + 0.021 * Math.sin(a),
-    speed * 0.173 * Math.cos(a),
-    0.04 * speed * Math.sin(a),
-  ]);
-  rotate('Head', (a) => [down ? 1.06 : low ? 0.34 : 0.052 + speed * 0.19, -0.07 * Math.sin(a), 0]);
+  // Different waiting poses for the two technicians. Bake the breathing
+  // directly into the clips so the mixer can blend out on rescue.
+  if (waiting) {
+    rotate('Chest', (a) => [
+      (alert ? -0.53 : -0.68) + 0.018 * Math.sin(a),
+      alert ? -0.13 : 0.12,
+      alert ? -0.035 : 0.054,
+    ]);
+    rotate('Head', (a) => [
+      (alert ? 0.61 : 0.39) + 0.021 * Math.sin(a),
+      (alert ? 0.36 : -0.25) + 0.07 * Math.cos(a),
+      alert ? 0.052 : -0.061,
+    ]);
+  } else {
+    rotate('Chest', (a) => [
+      down ? -1.52 : over ? -0.81 : low ? -0.48 : -0.064 - speed * 0.27 + 0.021 * Math.sin(a),
+      speed * 0.173 * Math.cos(a),
+      0.04 * speed * Math.sin(a),
+    ]);
+    rotate('Head', (a) => [
+      down ? 1.06 : low ? 0.34 : 0.052 + speed * 0.19,
+      -0.07 * Math.sin(a),
+      0,
+    ]);
+  }
   for (const s of [-1, 1]) {
     const k = s < 0 ? 'L' : 'R',
       swing = (a) => speed * Math.cos(a) * s,
@@ -541,6 +555,11 @@ for (const [name, seconds, pose, speed] of [
       0,
       0,
     ]);
+    if (waiting) {
+      rotate(k + 'Arm', (a) => [(alert ? 0.93 : 1.17) + 0.02 * Math.sin(a), -0.04 * s, 0.18 * s]);
+      rotate(k + 'Elbow', () => [alert ? 0.98 : 1.17, -0.19 * s, -s * (alert ? 0.87 : 0.78)]);
+      continue;
+    }
     rotate(k + 'Arm', (a) => [
       down
         ? 1.44 - 0.62 * swing(a)

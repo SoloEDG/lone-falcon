@@ -29,6 +29,7 @@ public final class Trial extends Activity {
                 if ("https".equals(url.getScheme()) && HOST.equals(url.getHost()) &&
                     path != null && path.startsWith("/") && !path.contains("..")) {
                     String mime = path.endsWith(".wasm") ? "application/wasm" :
+                        path.endsWith(".wav") ? "audio/wav" :
                         path.endsWith(".jpg") ? "image/jpeg" :
                         path.endsWith(".glb") ? "model/gltf-binary" :
                         path.endsWith(".js") ? "text/javascript" :

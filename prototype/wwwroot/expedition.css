@@ -1,0 +1,435 @@
+#sheet.selecting #highway {
+  position: relative;
+}
+#sheet.selecting #highway svg {
+  width: 1.9em;
+  color: var(--amber);
+}
+#sheet.selecting #highway::after {
+  content: '新';
+  position: absolute;
+  right: 4px;
+  top: -0.8em;
+  color: #172425;
+  background: var(--amber);
+  font-size: 0.78em;
+  padding: 0.24em 0.52em;
+  border-radius: 2px;
+}
+@media (max-aspect-ratio: 1.87), (max-width: 815px) {
+  #sheet.selecting #locations,
+  #sheet.selecting #choices {
+    gap: 8px;
+  }
+  #sheet.selecting #locations button,
+  #sheet.selecting #choices button {
+    padding-inline: 0.72em;
+  }
+  #sheet.selecting #locations button canvas {
+    display: none;
+  }
+  #sheet.selecting #choices button:first-child {
+    min-width: 0;
+  }
+}
+@media (max-aspect-ratio: 1.64), (max-width: 675px) {
+  #sheet.selecting #locations button,
+  #sheet.selecting #choices button:not(.preferences) {
+    padding-inline: 0.58em;
+    font-size: clamp(12px, 1.99vw, 19px);
+  }
+  #sheet.selecting #locations button svg,
+  #sheet.selecting #choices button:not(.preferences) svg {
+    display: none;
+  }
+}
+@media (max-height: 450px) {
+  .roster-list {
+    gap: 8px;
+    top: var(--sy);
+    bottom: var(--sy);
+  }
+  .roster-label {
+    display: none;
+  }
+  #roster .roster-list button {
+    min-height: 48px;
+    height: min(14vh, 52px);
+  }
+}
+@media (max-height: 365px) {
+  #roster #returnKit {
+    position: fixed;
+    top: var(--sy);
+    right: var(--sx);
+  }
+  #roster .view-drag {
+    display: none;
+  }
+}
+#hud.road #scope,
+#hud.road #pose,
+#hud.road #action svg {
+  display: none;
+}
+#hud.road #action {
+  right: 5.5%;
+  bottom: var(--sy);
+  width: auto;
+  min-width: 7em;
+  font-size: 1.19em;
+}
+#hud.road.left #action {
+  left: 5.5%;
+  right: auto;
+}
+#hud.road #map {
+  width: clamp(78px, 22vh, 144px);
+  height: clamp(92px, 26vh, 170px);
+}
+#trip {
+  position: absolute;
+  top: var(--sy);
+  left: calc(var(--sx) + clamp(78px, 22vh, 144px) + 5px);
+  padding: 0.57em 1.1em 0.64em 0.8em;
+  line-height: 1.55;
+  font-size: var(--t);
+  background: linear-gradient(96deg, #081821e8, #0a161aa6 83%, #0a161a00);
+  color: #eef3ec;
+  pointer-events: none;
+}
+.left #trip {
+  left: auto;
+  right: calc(var(--sx) + clamp(78px, 22vh, 144px) + 5px);
+}
+#sector {
+  display: block;
+  letter-spacing: 0.09em;
+  font-weight: 800;
+  color: var(--amber);
+}
+#leg {
+  font-size: 1.07em;
+}
+#hud.road #hint {
+  top: calc(var(--sy) + clamp(92px, 26vh, 170px) + 5px);
+  max-width: 42vw;
+}
+#dashboard {
+  position: absolute;
+  left: 50%;
+  bottom: var(--sy);
+  transform: translateX(-50%);
+  width: clamp(132px, 35vh, 225px);
+  padding: 0.48em 1.2em 0.76em;
+  font-size: var(--t);
+  background: linear-gradient(110deg, #05161ec9, #0b181cca);
+  text-align: center;
+  border-bottom: 1px solid #efdfad70;
+  pointer-events: none;
+}
+#velocity {
+  font:
+    bold italic 2em ui-monospace,
+    monospace;
+  font-variant-numeric: tabular-nums;
+}
+#gearLabel {
+  font: 600 0.94em system-ui;
+  letter-spacing: 0.09em;
+  color: var(--amber);
+  margin-left: 0.54em;
+}
+#dashboard div {
+  height: 3px;
+  margin-top: 0.39em;
+  background: #e3e9d842;
+}
+#progress {
+  display: block;
+  background: var(--cyan);
+  height: 100%;
+}
+#roadMark {
+  position: absolute;
+  transform: translate(-50%, -145%);
+  font-size: var(--t);
+  color: #ffdc8d;
+  padding: 0.22em 0.65em;
+  background: #0f1a1ed9;
+  font-weight: 750;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#roadMark:after {
+  position: absolute;
+  content: '';
+  left: calc(50% - 0.37em);
+  top: 115%;
+  width: 0.63em;
+  height: 0.63em;
+  transform: rotate(45deg);
+  background: #fdba42;
+  border: 1px solid #fcf2db;
+}
+#hud.road #pilot {
+  width: auto;
+  min-height: 45px;
+  height: 10vh;
+  top: var(--sy);
+  right: calc(var(--sx) + clamp(48px, 11vh, 70px) + 0.8em);
+  padding: 0 1em;
+  background: #08161fcc;
+  border: 1px solid #daeae588;
+  border-radius: 4px;
+}
+#hud.road #pilot[aria-pressed='true'] {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+#hud.road.left #pilot {
+  right: auto;
+  left: calc(var(--sx) + clamp(48px, 11vh, 70px) + 0.8em);
+}
+#hud.road #throttle,
+#hud.road #brake {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: var(--fire-size);
+  height: var(--fire-size);
+  bottom: calc(var(--sy) + max(50px, 4.7em));
+  right: 5.5%;
+  background: #0e1c20b8;
+  color: #fff9ea;
+  gap: 0.08em;
+  border: 1px solid #ffdfae;
+}
+#hud.road #brake {
+  right: calc(5.5% + var(--fire-size) + 1em);
+}
+#hud.road.left #throttle {
+  right: auto;
+  left: 5.5%;
+}
+#hud.road.left #brake {
+  right: auto;
+  left: calc(5.5% + var(--fire-size) + 1em);
+}
+#hud.road #throttle svg,
+#hud.road #brake svg {
+  width: 47%;
+  height: 47%;
+  color: var(--amber);
+}
+#hud.road #throttle.pressed,
+#hud.road #brake.pressed {
+  background: #865c25eb;
+  box-shadow: 0 0 14px #ffcf78a3;
+}
+@media (max-aspect-ratio: 1.55) {
+  #hud.road #trip {
+    max-width: 43vw;
+    font-size: clamp(11px, 2.27vw, 17px);
+  }
+  #hud.road #pilot {
+    top: calc(var(--sy) + clamp(48px, 11vh, 70px) + 6px);
+    right: var(--sx);
+  }
+  #hud.road.left #pilot {
+    left: var(--sx);
+    right: auto;
+  }
+}
+#dashboard.onFoot {
+  left: var(--sx);
+  bottom: 3vh;
+  transform: none;
+  width: auto;
+  padding: 0.18em 0.64em 0.36em;
+}
+#dashboard.onFoot #velocity {
+  font-size: 1em;
+}
+#dashboard.onFoot #gearLabel {
+  font-size: 0.82em;
+}
+#hud.left #dashboard.onFoot {
+  left: auto;
+  right: var(--sx);
+}
+#hud.road #stick {
+  bottom: 14%;
+}
+
+/* Keep steering, turret, and brakes on separate touch surfaces. */
+#hud.road {
+  --pedals: calc(var(--sy) + max(53px, 4.7em));
+  --weapons: calc(var(--pedals) + var(--fire-size) + max(6px, 1.7vh));
+}
+#hud.road #throttle,
+#hud.road #brake {
+  bottom: var(--pedals);
+}
+#hud.road #action {
+  height: max(48px, 3.1em);
+}
+#hud.road #roadShoot,
+#hud.road #rear {
+  bottom: var(--weapons);
+  right: 5.5%;
+  width: var(--fire-size);
+  height: var(--fire-size);
+  background: #1c2329d1;
+  border: 1px solid #f9c26d;
+  color: var(--amber);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+#hud.road #roadShoot svg {
+  width: 44%;
+  height: 44%;
+}
+#hud.road #roadShoot.ready {
+  background: #7e3318e3;
+  color: #ffefb8;
+  border: 2px solid #ffcb75;
+}
+#hud.road #roadShoot.pressed {
+  background: #ce541a;
+  color: white;
+}
+#hud.road #rear {
+  right: calc(5.5% + var(--fire-size) + 1em);
+  height: max(44px, 0.66 * var(--fire-size));
+  border-radius: 5px;
+  border-color: #eef2ec77;
+  color: white;
+}
+#hud.road #rear[aria-pressed='true'] {
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+#hud.road.left #roadShoot {
+  right: auto;
+  left: 5.5%;
+}
+#hud.road.left #rear {
+  right: auto;
+  left: calc(5.5% + var(--fire-size) + 1em);
+}
+#hud.road #branch {
+  bottom: var(--sy);
+  right: 5.5%;
+  width: calc(2 * var(--fire-size) + 1em);
+  height: max(45px, 3.1em);
+  border-radius: 4px;
+  color: #c7ffe8;
+  background: #123e3ef5;
+  border: 1px solid var(--cyan);
+}
+#hud.road.left #branch {
+  right: auto;
+  left: 5.5%;
+}
+#dashboard {
+  width: clamp(148px, 35vh, 225px);
+  padding: 0.22em 0.62em 0.42em;
+}
+#dashboard div {
+  margin: 0.2em 0 0.32em;
+}
+#integrity {
+  display: block;
+  font: 700 0.97em system-ui;
+  color: var(--cyan);
+  white-space: nowrap;
+}
+#integrity.critical {
+  color: #ff9168;
+}
+#roadImpact,
+#roadAlert,
+#roadAim,
+#seating {
+  position: absolute;
+  pointer-events: none;
+}
+#roadImpact {
+  inset: 0;
+  box-shadow: inset 0 0 8vh 1vh #df3b1c9c;
+  opacity: 0;
+}
+#roadAlert,
+#seating {
+  left: 50%;
+  top: calc(var(--sy) + min(10vh, 70px) + 1.6em);
+  transform: translateX(-50%);
+  font-size: var(--t);
+  font-weight: 750;
+  padding: 0.36em 0.97em;
+  background: #421f16db;
+  border-left: 3px solid #ff8045;
+  color: #ffddac;
+  white-space: nowrap;
+}
+#roadAlert.clear,
+#seating {
+  background: #0c1b20db;
+  color: #a5f2df;
+  border-color: var(--cyan);
+}
+#seating {
+  top: auto;
+  bottom: 8vh;
+  padding: 0.6em 1em;
+}
+#seating b {
+  color: var(--amber);
+  margin-right: 1em;
+  letter-spacing: 0.12em;
+}
+#roadAim {
+  width: clamp(28px, 7vh, 54px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid #ff894a;
+  box-shadow: 0 0 0 1px #38140eab;
+  border-radius: 30%;
+}
+#roadAim i {
+  position: absolute;
+  bottom: 110%;
+  left: 0;
+  height: 3px;
+  background: #fa6638;
+  box-shadow: 0 0 1px 1px #20151270;
+}
+#roadAim.struck {
+  border-color: #fff4c4;
+  transform: translate(-50%, -50%) scale(0.87);
+}
+@media (max-aspect-ratio: 1.55) {
+  #hud.road {
+    --fire-size: min(16vh, 12vw);
+  }
+}
+@media (max-height: 400px) {
+  #hud.road,
+  #hud.road.large {
+    --fire-size: clamp(58px, 17vh, 68px);
+  }
+  #hud.road #action {
+    min-height: 46px;
+    height: 46px;
+  }
+  #hud.road #seating {
+    bottom: 24%;
+  }
+  #hud.road #trip {
+    font-size: 11px;
+  }
+}

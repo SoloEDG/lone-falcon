@@ -364,3 +364,59 @@ main button {
 #objective {
   background: linear-gradient(90deg, #1f1d19d4, #201f1973 76%, transparent);
 }
+
+/* The web launcher owns the safe insets. The game document still uses
+   ordinary landscape coordinates, including on orientation-locked phones. */
+#rotateNotice,
+#gameScreen {
+  position: fixed;
+  inset: 0;
+  background: #10191f;
+  z-index: 10;
+  overflow: hidden;
+}
+#rotateNotice {
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+}
+#gameScreen {
+  inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+#landscape {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border: 0;
+  transform-origin: center;
+}
+.mobileShell #sheet.brief {
+  z-index: 12;
+  padding: max(30px, env(safe-area-inset-top)) 8vw max(54px, env(safe-area-inset-bottom));
+  align-items: flex-end;
+  font-size: clamp(14px, 4vw, 18px);
+}
+.mobileShell .brief::before {
+  background: linear-gradient(0deg, #0a131afd, #0c141caf 42%, transparent 76%),
+    url(art/portrait.jpg) 25% 20% / cover;
+}
+.mobileShell #sheet.brief .panel {
+  width: 100%;
+}
+.mobileShell .brief h1 {
+  font-size: clamp(32px, 10vw, 56px);
+}
+.mobileShell #version {
+  font-size: 11px;
+  bottom: max(14px, env(safe-area-inset-bottom));
+}
+.mobileShell #choices #enterLandscape {
+  width: 100%;
+  min-height: 52px;
+  border: none;
+  background: linear-gradient(110deg, #ffda91, #edaf4c);
+  color: #201910;
+  font-size: 17px;
+  letter-spacing: 0.08em;
+}

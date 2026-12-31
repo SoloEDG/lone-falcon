@@ -13,6 +13,7 @@
     <Content Include="node_modules/three/examples/jsm/loaders/GLTFLoader.js" Link="wwwroot/addons/loaders/GLTFLoader.js" />
     <Content Include="node_modules/three/examples/jsm/utils/BufferGeometryUtils.js" Link="wwwroot/addons/utils/BufferGeometryUtils.js" />
     <Content Include="node_modules/three/examples/jsm/utils/SkeletonUtils.js" Link="wwwroot/addons/utils/SkeletonUtils.js" />
+    <Content Include="node_modules/three/examples/jsm/geometries/RoundedBoxGeometry.js" Link="wwwroot/addons/geometries/RoundedBoxGeometry.js" />
     <Content Include="node_modules/three/LICENSE" Link="wwwroot/THREE-LICENSE.txt" />
   </ItemGroup>
 </Project>

@@ -1,94 +1,85 @@
 import * as T from './three.js';
+import { mergeGeometries } from './addons/utils/BufferGeometryUtils.js';
+import { siteKit } from './site-kit.js';
+import { bakeGround, groundSpan } from './ground.js';
 
 // D01. Coordinates share the metre grid used by TrialMotion.Blocks.
 export function station(scene, maps, layout) {
-  let seed = 1712;
-  function rnd() {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  }
-  const pi = Math.PI,
-    half = pi / 2,
-    ink = 0x373532,
-    glass = 0x34454a,
-    green = 0x45716b,
-    rust = 0x9b6943,
-    cream = 0xffe6bd,
-    sand = 0xdfb979,
-    grey = 0x968571;
-  const wall = 'cracked_concrete_wall',
-    metal = 'rusty_metal_02_diff',
-    roof = 'corrugated_iron_diff',
-    wood = 'worn_planks_diff';
-  const cube = new T.BoxGeometry(),
-    pipe = new T.CylinderGeometry(1, 1, 1, 16),
-    stone = new T.DodecahedronGeometry(1, 0);
-  const batches = new Map(),
-    temp = new T.Object3D();
-  // Project texture coordinates in metres before instancing so tall walls and narrow trim use the same texel density.
-  function part(tex, c, x, y, z, w, h, d, ry = 0, rz = 0, rx = 0, g = cube) {
-    const key = (tex || 'plain') + g.uuid;
-    if (!batches.has(key)) batches.set(key, { g, tex, parts: [] });
-    temp.position.set(x, y, z);
-    temp.scale.set(w, h, d);
-    temp.rotation.set(rx, ry, rz, 'YXZ');
-    temp.updateMatrix();
-    batches.get(key).parts.push([temp.matrix.clone(), new T.Color(c)]);
-  }
-  function post(tex, c, x, y, z, r, h, rz = 0, rx = 0) {
-    part(tex, c, x, y, z, r, h, r, 0, rz, rx, pipe);
-  }
-  function surface(tex, instanced = false) {
-    const mat = new T.MeshStandardMaterial({
-      map: maps[tex] || null,
-      normalMap: maps[tex + '_nor_gl'] || null,
-      roughness: tex === metal ? 0.67 : 0.94,
-      metalness: tex === metal ? 0.21 : 0,
-    });
-    mat.normalScale.setScalar(tex === wall ? 0.79 : 0.7);
-    if (tex && instanced)
-      mat.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader.replace(
-          '#include <uv_vertex>',
-          `
-        #include <uv_vertex>
-        vec3 wp=(instanceMatrix*vec4(position,1.)).xyz;
-        vec3 n=abs(normalize(mat3(instanceMatrix)*normal));
-        vMapUv=(n.y>.8?wp.xz:n.x>.72?wp.zy:wp.xy)*.39;
-        #ifdef USE_NORMALMAP
-          vNormalMapUv=vMapUv;
-        #endif
-      `,
-        );
-      };
-    return mat;
-  }
+  const {
+    rnd,
+    pi,
+    half,
+    ink,
+    glass,
+    green,
+    rust,
+    cream,
+    sand,
+    grey,
+    wall,
+    metal,
+    roof,
+    wood,
+    stone,
+    part,
+    post,
+    surface,
+    building,
+    sign,
+    wire,
+    flush,
+    blade,
+  } = siteKit(scene, maps, true);
   // Gravel shoulders and wheel tracks blend into the compacted sand.
   const road = surface('gravelly_sand');
-  road.map.anisotropy = 4;
+  road.map.anisotropy = maps.rocks_ground_08.anisotropy = 4;
+  const size = 384;
+  const cover = new T.DataTexture(bakeGround(layout, size), size, size, T.RedFormat);
+  cover.magFilter = cover.minFilter = T.LinearFilter;
+  cover.needsUpdate = true;
   road.onBeforeCompile = (shader) => {
+    shader.uniforms.cover = { value: cover };
+    shader.uniforms.groundSpan = { value: groundSpan };
     shader.uniforms.rocks = { value: maps.rocks_ground_08 };
     shader.uniforms.grit = { value: maps.rocks_ground_08_nor_gl };
     shader.fragmentShader =
-      'uniform sampler2D rocks; uniform sampler2D grit;\n' +
+      'uniform sampler2D rocks, grit, cover; uniform float groundSpan;\n' +
       shader.fragmentShader
         .replace(
           '#include <map_fragment>',
           `
       vec2 t=vMapUv;
-      float lane=abs((t.x-16.)*5.+sin(t.y*1.83)*.28);
-      float rut=smoothstep(.13,.38,abs(lane-1.06));
+      vec2 site = (t-16.) * vec2(5.,-5.);
+      float noiseValue = texture2D(map,t*.31).r;
+      float branch = 5.*(1.-smoothstep(8.7,17.86,site.y));
+      float lane = abs(abs(site.x+.13*sin(t.y*2.64)+.12*(noiseValue-.35))-branch);
+      float rut=mix(1.,smoothstep(.09,.31,abs(lane-1.06)),smoothstep(-7.,1.,site.y));
+      float tread = smoothstep(.03,.22,fract(site.y*4.2+site.x*.2));
       vec3 dust=texture2D(map,t).rgb;
       vec3 rock=texture2D(rocks,t*.87).rgb;
-      float edge=clamp(.16+smoothstep(2.,5.,lane)*.62+(texture2D(map,t*.31).r-.19)*1.8,0.,1.)*rut;
-      diffuseColor.rgb*=mix(dust*vec3(1.43,1.49,1.68),rock*1.18,edge)*(.82+.18*rut);
+      float edge=clamp(.16+smoothstep(2.,5.,lane)*.62+(noiseValue-.19)*1.8,0.,1.)*rut;
+      diffuseColor.rgb*=mix(dust*vec3(1.35,1.42,1.58),rock*vec3(1.22,1.1,.99),edge)
+        *mix(.57+.12*tread,1.,rut)*(.9+.15*noiseValue);
     `,
         )
         .replace(
           '#include <normal_fragment_maps>',
           `
       vec3 detail=mix(texture2D(normalMap,t).xyz,texture2D(grit,t*.87).xyz,edge)*2.-1.;
+      detail.xy*=.63;
       normal=normalize(tbn*detail);
+    `,
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          `
+      #include <aomap_fragment>
+      float ao=texture2D(cover,site/groundSpan+.5).r;
+      reflectedLight.indirectDiffuse*=ao;
+      reflectedLight.directDiffuse*=.52+.48*ao;
+      vec2 fromLamp=site-vec2(9.2,1.);
+      float pool=max(0.,1.-dot(fromLamp,fromLamp)*.13);
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.55,.33,.14)*pool*pool*ao;
     `,
         );
   };
@@ -98,58 +89,6 @@ export function station(scene, maps, layout) {
   const ground = new T.Mesh(plane, road);
   ground.receiveShadow = true;
   scene.add(ground);
-  function building(x, z, w, d, h, tint) {
-    part(wall, tint, x, h / 2, z, w, h, d);
-    part('red_brick_03', cream, x, 0.45, z, w + 0.06, 0.9, d + 0.06);
-    part(wall, grey, x, 0.95, z, w + 0.13, 0.11, d + 0.13);
-    // Drain pipes, brackets, overhanging roof and exposed rafter ends.
-    for (const side of [-1, 1]) {
-      const dx = x + side * (w / 2 - 0.24);
-      post(metal, green, dx, h / 2, z + d / 2 + 0.12, 0.072, h);
-      for (let y = 0.32; y < h; y += 1.25) post(metal, ink, dx, y, z + d / 2 + 0.12, 0.089, 0.067);
-    }
-    for (let i = 0; i < w / 0.56; i++)
-      part(wood, grey, x - w / 2 + i * 0.56, h - 0.32, z + d / 2 + 0.142, 0.116, 0.142, 0.44);
-    part(roof, 0xa08770, x, h + 0.074, z, w + 0.49, 0.12, d + 0.56);
-    for (const dy of [0, -0.27]) part(wall, cream, x, h + dy, z, w + 0.22, 0.12, d + 0.19);
-    for (let i = 0; i < Math.floor(w / 2); i++) windowAt(x - w / 2 + 1.16 + 2 * i, z + d / 2, 1.83);
-  }
-  function windowAt(x, z, y) {
-    part(null, glass, x, y, z + 0.035, 1.06, 1.87, 0.066);
-    for (const dx of [-0.55, 0, 0.55]) part(metal, green, x + dx, y, z + 0.089, 0.067, 2, 0.082);
-    for (const dy of [-0.94, 0.21, 0.94])
-      part(metal, green, x, y + dy, z + 0.096, 1.16, 0.063, 0.089);
-    part(wall, cream, x, y - 1, z + 0.12, 1.27, 0.14, 0.33);
-  }
-  function sign(text, x, y, z, w, h, bg) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = Math.round((512 * h) / w);
-    const ctx = canvas.getContext('2d');
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, canvas.height);
-    ctx.strokeStyle = ctx.fillStyle = '#f0dbb2';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(9, 9, 494, canvas.height - 18);
-    ctx.font = 'bold ' + Math.floor(canvas.height * 0.59) + 'px serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, canvas.height * 0.52, 466);
-    const map = new T.CanvasTexture(canvas);
-    map.colorSpace = T.SRGBColorSpace;
-    const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map }));
-    m.position.set(x, y, z);
-    m.receiveShadow = true;
-    scene.add(m);
-  }
-  function wire(a, b, sag) {
-    const v = new T.Vector3(...a),
-      w = new T.Vector3(...b),
-      mid = v.clone().lerp(w, 0.5);
-    mid.y -= sag;
-    const line = new T.TubeGeometry(new T.QuadraticBezierCurve3(v, mid, w), 24, 0.018, 4);
-    scene.add(new T.Mesh(line, new T.MeshBasicMaterial({ color: ink })));
-  }
   // Station facade, open through the centre and at the signal window.
   for (const side of [-1, 1]) {
     building(side * 8.2, -20.5, 7.5, 6.5, 5.52, sand);
@@ -194,11 +133,35 @@ export function station(scene, maps, layout) {
   for (let i = -13; i <= 13; i++)
     part(metal, green, i * 0.47, 3.85, -8.2, 0.055, 0.092, 2.79, 0, 0, 0.14);
   sign('黄 沙 车 站', 0, 3.06, -8.79, 3.32, 0.69, '#21453f');
+  for (const x of [-4.39, -1.48, 1.48, 4.39]) {
+    part(wall, grey, x, 0.156, -7.64, 0.423, 0.312, 0.423);
+    part(wall, cream, x, 0.33, -7.64, 0.46, 0.071, 0.46);
+    for (const y of [0.6, 2.5, 2.66]) post(metal, green, x, y, -7.64, 0.107, 0.062);
+  }
+  for (const x of [-3.06, 3.06]) {
+    post(metal, ink, x, 3.362, -7.64, 0.022, 0.87);
+    post(metal, green, x, 3.032, -7.64, 0.212, 0.064);
+    post(null, cream, x, 2.988, -7.64, 0.102, 0.098);
+  }
+  part(wall, cream, 0, 5.36, -9.22, 9.82, 0.19, 0.63);
+  for (let i = 0; i < 13; i++) part(wall, sand, -4.54 + i * 0.757, 5.214, -9.26, 0.15, 0.32, 0.44);
   part(wall, grey, 0, 0.474, -17, 9, 0.948, 0.61);
   part(wall, sand, 0, 3.56, -17, 9, 1.62, 0.61);
   for (let x = -4; x <= 4; x += 8) part(wall, sand, x, 1.98, -17, 1, 2.4, 0.61);
-  for (const x of [-3, 0, 3]) post(metal, ink, x, 1.22, -31, 0.12, 2.44);
+  // Keep the centre matte for the projected puzzle, with metal trim at the perimeter.
+  for (const x of [-3, 0, 3]) {
+    post(metal, ink, x, 1.22, -31.3, 0.12, 2.44);
+    part(wall, grey, x, 0.14, -31.3, 0.57, 0.28, 0.58);
+    part(metal, green, x, 0.36, -31.3, 0.34, 0.21, 0.34);
+  }
   part(metal, green, 0, 2.5, -31.25, 9.12, 1.71, 0.37);
+  part('painted_metal_shutter', 0x486569, 0, 2.5, -31.04, 8.66, 1.5, 0.055);
+  for (const side of [-1, 1]) {
+    part(metal, cream, 0, 2.5 + side * 0.82, -31, 9.24, 0.085, 0.16);
+    part(metal, grey, 4.46 * side, 2.5, -31, 0.18, 1.7, 0.16);
+    for (let i = 0; i < 5; i++)
+      part(null, i % 2 ? ink : 0xc69d53, 4.45 * side, 2.04 + i * 0.23, -30.91, 0.16, 0.19, 0.013);
+  }
   // Clock tower, with a recessed face, minute indices and a flared roof.
   const tx = 2.76;
   part(wall, sand, tx, 7.21, -13, 3.61, 4.91, 3.74);
@@ -263,7 +226,6 @@ export function station(scene, maps, layout) {
       }
     }
   }
-  wire([-14.88, 7.04, 4], [14.9, 7.04, 4], 3.95);
   // Repair shed, crawl gap and the broken crossing wall.
   for (const [i, [x, z, w, d]] of layout.entries()) {
     if (i === 13 || i === 3) building(x, z, w, d, i === 3 ? 3.83 : 4.71, cream);
@@ -309,7 +271,6 @@ export function station(scene, maps, layout) {
           0,
           (rnd() - 0.5) * 0.21,
         );
-      if (i === 2) sign('修 理 铺', x, 1.91, z + d / 2 + 0.131, 2.37, 0.63, '#244659');
     }
     if (i >= 6 && i <= 8) part(wall, cream, x, 1.85, z, w, 3.7, d);
   }
@@ -321,8 +282,31 @@ export function station(scene, maps, layout) {
   }
   part(wall, sand, -5, 0.472, 7, 5, 0.944, 0.5);
   part(wall, cream, -5, 0.994, 7, 5, 0.11, 0.55);
-  for (let n = 0; n < 6; n++)
-    part(wood, cream, -5, 0.51, 7.314, 0.1, 0.74, 0.075, 0, 0.61 * (n % 2 ? -1 : 1));
+  for (const dir of [-1, 1]) part(wood, cream, -5, 0.51, 7.314, 0.1, 0.74, 0.075, 0, 0.61 * dir);
+  // A light coping and weathered brick base distinguish the vaultable section.
+  for (const x of [-7.28, -2.74]) {
+    part(wall, grey, x, 0.58, 7, 0.33, 1.16, 0.63);
+    part(wall, cream, x, 1.186, 7, 0.49, 0.12, 0.7);
+  }
+  for (let i = 0; i < 17; i++)
+    part('red_brick_03', 0xa27655, -6.92 + i * 0.24, 0.129, 7.27, 0.232, 0.23, 0.065);
+  for (let i = 0; i < 4; i++)
+    part(wood, 0xdba864, -5 + (i - 1.5) * 0.39, 0.88, 7.291, 0.32, 0.061, 0.024);
+  for (const x of [-7.67, -11.3]) post(metal, green, x, 1.54, 8.15, 0.069, 3.08);
+  part(roof, 0x986752, -9.47, 3.18, 8.18, 4.58, 0.115, 1.62, 0, 0, 0.16);
+  for (let i = 0; i < 10; i++)
+    part(wood, i % 2 ? 0x885747 : 0xebcba2, -11.49 + i * 0.45, 2.961, 8.964, 0.444, 0.211, 0.05);
+  // The blue plate is above the crawl entrance and clear of the objective marker.
+  for (const x of [5.64, 7.41]) part(metal, green, x, 1.89, 8.416, 0.087, 1.46, 0.097);
+  part(metal, ink, 6.53, 2.26, 8.46, 2.03, 0.582, 0.108);
+  part(roof, green, 6.51, 2.63, 8.31, 2.21, 0.078, 0.91, 0, 0, 0.21);
+  sign('修 理 铺', 6.53, 2.26, 8.53, 1.94, 0.51, '#1b6477');
+  for (let i = 0; i < 8; i++)
+    part(wood, i % 2 ? 0xffd071 : ink, 2.87 + i * 0.6, 0.977, 8.496, 0.58, 0.147, 0.032);
+  for (let i = 0; i < 5; i++)
+    part(wood, 0x68999a, 7.68 + i * 0.378, 1.31, 8.098, 0.36, 2.56, 0.064);
+  for (const y of [0.32, 2.3]) part(wood, green, 8.49, y, 8.18, 1.86, 0.12, 0.1);
+  part(wood, green, 8.49, 1.31, 8.18, 0.12, 2.71, 0.1, 0, 0.67);
   part(roof, green, 5, 0.991, 7, 5, 0.22, 3);
   for (const x of [2.595, 7.405])
     for (const z of [5.68, 8.32]) part(metal, ink, x, 0.48, z, 0.14, 0.96, 0.157);
@@ -349,6 +333,35 @@ export function station(scene, maps, layout) {
       0.136,
       0.335,
     );
+  // Fixed shop fittings, kept against the existing shelves and back wall.
+  for (const z of [-1.66, 0.04, 1.76, 3.28]) part(metal, ink, 11.53, 1.33, z, 0.116, 2.694, 0.092);
+  part(wood, grey, 11.72, 0.085, 0.79, 0.807, 0.19, 5.17);
+  for (let i = 0; i < 4; i++) {
+    part(metal, 0xd05232, 11.55, 0.3 + i * 0.193, 2.36, 0.48, 0.178, 1.282);
+    part(metal, cream, 11.296, 0.35 + i * 0.193, 2.36, 0.043, 0.035, 0.73);
+  }
+  part(wood, grey, 11.55, 1.02, 2.36, 0.58, 0.128, 1.483);
+  const hose = new T.TorusGeometry(0.29, 0.031, 5, 22);
+  for (const z of [2.39, 3.12]) {
+    for (const scale of [1, 1.1, 1.2])
+      part(null, ink, 11.38, 1.96, z, scale, 1.18 * scale, 1, half, 0, 0, hose);
+  }
+  for (let j = 0; j < 6; j++) part(wood, grey, 9.854, 3.55, -3.43 + j * 1.38, 4.88, 0.195, 0.126);
+  // Warm pool on the floor and a matching emissive bulb on the workbench.
+  post(metal, ink, 9.2, 2.931, 1, 0.028, 1.06);
+  post(metal, green, 9.2, 2.456, 1, 0.328, 0.098);
+  const bulb = new T.Mesh(
+    new T.CylinderGeometry(0.135, 0.128, 0.153, 12),
+    new T.MeshBasicMaterial({ color: 0xffeac7, toneMapped: false }),
+  );
+  bulb.position.set(9.2, 2.36, 1);
+  scene.add(bulb);
+  // The overhang shades the fork. All supports are beyond the eastern play boundary.
+  part(roof, cream, 14.26, 4.38, 16.27, 6.3, 0.124, 8.15, -0.18);
+  for (const z of [12.6, 16.27, 19.94]) {
+    post(metal, green, 14.86, 2.17, z, 0.107, 4.34);
+    part(metal, green, 13.6, 4.27, z, 4.31, 0.14, 0.11);
+  }
   // Parked bus: rubber, metal hubs, bumper, panes, rain gutters.
   part(metal, cream, -11, 1.38, -14, 3.38, 1.87, 5.97);
   part(metal, green, -11, 0.672, -14, 3.48, 0.48, 6.04);
@@ -365,11 +378,16 @@ export function station(scene, maps, layout) {
   }
   for (let i = 0; i < 6; i++) part(null, ink, -11, 0.676 + i * 0.078, -10.95, 1.59, 0.042, 0.054);
   part(metal, grey, -11, 0.42, -10.87, 3.56, 0.181, 0.27);
+  for (const x of [-11.78, -10.22]) {
+    part(metal, ink, x, 1.42, -10.902, 0.804, 0.023, 0.042, 0, 0.31);
+    for (const dx of [-0.54, 0.54]) part(metal, grey, x + dx, 1.721, -10.844, 0.046, 1.054, 0.028);
+  }
   for (let i = -4; i < 5; i++) building(19.6, i * 6.56, 8, 6.3, 3.22 + rnd() * 3, sand);
   for (let i = -3; i < 4; i++) building(i * 7, 29, 6.74, 5, 3 + rnd() * 2, cream);
-  for (let i = 0; i < 1250; i++) {
+  for (let i = 0; i < 780; i++) {
     const x = (rnd() - 0.5) * 32,
       z = rnd() * 42 - 21;
+    if ((x > 7.5 && Math.abs(z) < 4) || (Math.abs(x) < 4.2 && z < -7.6)) continue;
     const r = (0.013 + rnd() ** 3 * 0.119) * (Math.abs(x) < 2.15 ? 0.38 : 1);
     part(
       null,
@@ -386,38 +404,26 @@ export function station(scene, maps, layout) {
       stone,
     );
   }
-  const blade = new T.ConeGeometry(1, 1, 3);
   for (let i = 0; i < 142; i++) {
     const x = (i % 2 ? -1 : 1) * (2.78 + rnd() ** 2 * 12),
       z = rnd() * 33 - 14;
-    for (let j = 0; j < 13; j++) {
-      const h = 0.09 + rnd() * 0.29;
+    if ((x > 6.3 && Math.abs(z) < 4.5) || (z < -7 && Math.abs(x) < 4.6)) continue;
+    for (let j = 0; j < 10; j++) {
+      const h = 0.086 + rnd() * 0.21;
       part(
         null,
-        j % 2 ? 0xb19455 : 0xcbb17a,
+        j % 2 ? 0x976944 : 0xb69765,
         x + rnd() * 0.38,
         h * 0.332,
         z + rnd() * 0.31,
-        0.014,
+        0.017,
         h,
-        0.01,
+        0.014,
         rnd() * pi,
         rnd() * 2 - 1,
         0,
         blade,
       );
-    }
-  }
-  function flush() {
-    for (const { tex, g, parts } of batches.values()) {
-      const m = new T.InstancedMesh(g, surface(tex, true), parts.length);
-      m.castShadow = g !== blade && g !== stone;
-      m.receiveShadow = true;
-      parts.forEach(([matrix, color], i) => {
-        m.setMatrixAt(i, matrix);
-        m.setColorAt(i, color);
-      });
-      scene.add(m);
     }
   }
   function interactive(x, y, z, w, h, d, c) {
@@ -430,12 +436,39 @@ export function station(scene, maps, layout) {
   const lights = [-1, 1].map((s) =>
     interactive(s * 1.8, 1.02, -16.71, 3.36, 0.126, 0.24, 0x334a54),
   );
-  const recording = interactive(9, 0.93, 1, 0.29, 0.246, 0.185, ink);
+  const recording = recorder();
+  scene.add(recording);
   part(wood, cream, 9, 0.4, 1, 0.71, 0.8, 0.63);
   for (const y of [0.1, 0.72]) part(metal, grey, 9, y, 1, 0.731, 0.054, 0.658);
-  for (let i = 0; i < 4; i++)
-    recording.add(interactive(0, -0.046 + 0.029 * i, 0.098, 0.18, 0.012, 0.019, grey));
-  recording.add(interactive(0.108, 0.253, 0, 0.014, 0.325, 0.014, ink));
+  part(wood, 0xc68944, 9, 0.8, 1, 0.75, 0.041, 0.69);
   flush();
   return { lights, recording };
+}
+
+// Merge in local space so a single visibility change removes the whole collectible.
+function recorder() {
+  const parts = [];
+  function box(x, y, z, w, h, d, color) {
+    const g = new T.BoxGeometry(w, h, d).translate(x, y, z);
+    const tint = new T.Color(color);
+    const colors = new Float32Array(g.attributes.position.count * 3);
+    for (let i = 0; i < colors.length; i += 3) tint.toArray(colors, i);
+    g.setAttribute('color', new T.BufferAttribute(colors, 3));
+    parts.push(g);
+  }
+  box(0, 0, 0, 0.33, 0.28, 0.2, 0xe49b48);
+  box(0, 0, 0.103, 0.23, 0.158, 0.009, 0x373532);
+  box(0, 0.151, 0, 0.204, 0.024, 0.041, 0x373532);
+  for (const side of [-1, 1]) box(side * 0.142, 0, 0.094, 0.037, 0.249, 0.028, 0x968571);
+  for (let i = 0; i < 4; i++) box(0, -0.046 + 0.029 * i, 0.114, 0.18, 0.012, 0.02, 0xc3b492);
+  box(0.108, 0.245, 0, 0.014, 0.31, 0.014, 0x373532);
+  box(0.108, 0.401, 0, 0.034, 0.034, 0.034, 0xff7240);
+  const mesh = new T.Mesh(
+    mergeGeometries(parts),
+    new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74, emissive: 0x231408 }),
+  );
+  mesh.position.set(9, 0.96, 1.14);
+  mesh.rotation.y = -1.49;
+  mesh.castShadow = true;
+  return mesh;
 }

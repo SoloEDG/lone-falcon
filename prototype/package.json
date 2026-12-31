@@ -1,6 +1,11 @@
 {
   "private": true,
   "type": "module",
-  "dependencies": { "three": "0.165.0" },
-  "devDependencies": { "playwright-core": "1.51.1" }
+  "dependencies": {
+    "three": "0.165.0"
+  },
+  "devDependencies": {
+    "meshoptimizer": "0.22.0",
+    "playwright-core": "1.51.1"
+  }
 }

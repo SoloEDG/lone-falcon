@@ -6,40 +6,219 @@
       name="viewport"
       content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"
     />
-    <title>孤隼 · 末班车</title>
+    <title>代号孤隼 · 断线营救</title>
     <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="operation.css" />
+    <link rel="stylesheet" href="briefing.css" />
+    <link rel="stylesheet" href="expedition.css" />
   </head>
   <body>
     <main id="hud" hidden>
-      <section id="objective"><b>黄沙边境</b><span id="task"></span></section>
-      <button id="pause" aria-label="暂停">Ⅱ</button>
+      <section id="objective"><b id="district">黄沙边境</b><span id="task"></span></section>
+      <section id="roadPanel" hidden>
+        <div id="trip">
+          <strong id="sector"></strong>
+          <span id="leg"></span>
+        </div>
+        <div id="roadMark" hidden></div>
+        <div id="roadImpact"></div>
+        <div id="roadAlert" hidden></div>
+        <div id="roadAim" hidden><i></i></div>
+        <div id="seating" hidden><b>南门接应</b><span id="passengers"></span></div>
+        <button id="branch" hidden>走便道</button>
+        <button id="rear" aria-label="查看后方" aria-pressed="false">后视</button>
+        <button id="roadShoot" aria-label="公路开火">
+          <svg class="glyph" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10"/><path d="M16 1v9m0 12v9M1 16h9m12 0h9"/></svg>开火
+        </button>
+        <div id="dashboard">
+          <strong id="velocity"></strong><span id="gearLabel"></span>
+          <div><i id="progress"></i></div>
+          <span id="integrity"></span>
+        </div>
+        <button id="pilot" aria-label="辅助转向" aria-pressed="true">辅助转向</button>
+        <button id="throttle" aria-label="油门"><svg class="glyph" viewBox="0 0 32 32"><path d="m6 25 10-10 10 10M6 15 16 5l10 10"/></svg>油门</button>
+        <button id="brake" aria-label="刹车"><svg class="glyph" viewBox="0 0 32 32"><circle cx="16" cy="16" r="10"/><path d="M4 7a15 15 0 0 0 0 18M28 7a15 15 0 0 1 0 18M16 11v7m0 3v.1"/></svg>刹车</button>
+      </section>
+      <section id="combat" hidden>
+        <button id="direction" aria-label="面向目标">
+          <span id="route"></span>
+          <strong id="order"></strong>
+        </button>
+        <div id="compass" aria-hidden="true">
+          <div id="ticks"></div>
+          <span id="bearing"></span>
+        </div>
+        <div id="enemyMarks"></div>
+        <div id="warning" hidden></div>
+        <div id="air" hidden></div>
+        <div id="condition">
+          <span id="vital" aria-label="生命"><span aria-hidden="true">✚</span> <strong id="life"></strong></span>
+          <i><u id="health"></u></i>
+          <span id="status"></span>
+        </div>
+        <button id="viewpoint" aria-label="切换视角" title="切换视角 (V)">
+          <svg class="glyph" viewBox="0 0 32 25" aria-hidden="true"><path d="M2 9V3h7m14 0h7v6M2 16v6h7m14 0h7v-6M5 12.5Q16 0 27 12.5Q16 25 5 12.5Z"/><circle cx="16" cy="12.5" r="3"/></svg>
+          <span id="viewLabel">第一</span>
+        </button>
+        <div id="crosshair"></div>
+        <div id="blocked" hidden>前方遮挡</div>
+        <div id="hit"></div>
+        <span id="material" hidden></span>
+        <div id="incoming" hidden><i></i></div>
+        <button id="lure" hidden aria-label="声诱饵" title="声诱饵 (G)">
+          <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M12 22h8l1 6H11zM16 22v-6m-5-6a7 7 0 0 0 0 10m10 0a7 7 0 0 0 0-10M7 6a13 13 0 0 0 0 18m18 0a13 13 0 0 0 0-18"/><circle cx="16" cy="15" r="2" fill="currentColor"/>
+          </svg>
+          <span id="lureText">诱饵</span>
+        </button>
+        <button id="smoke" hidden aria-label="烟雾弹" title="烟雾弹 (H)">
+          <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true">
+            <path d="M11 13h10l2 3v11l-2 2H11l-2-2V16zM13 13v-3h6v3M10 19h12m-12 5h12M7 10C1 6 7 2 10 5c2-6 11-3 11 1 5-4 10 2 5 6" />
+          </svg>
+          <span id="smokeText">烟雾</span>
+        </button>
+        <button id="weapon" aria-label="切换武器" title="切换武器 (Q / 1 / 2)">
+          <span><svg class="glyph" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 6h25l-5-5M28 16H3l5 5"/></svg>切枪</span>
+          <b id="reserve"></b>
+        </button>
+        <button id="fire" aria-label="射击">
+          <svg viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
+            <path
+              d="M2 31h11v3H2zm3-16h6v14H5zm0-2 3-9 3 9zm10 18h11v3H15zm3-16h6v14h-6zm0-2 3-9 3 9zm10 18h10v3H28zm2-16h6v14h-6zm0-2 3-9 3 9z"
+            />
+          </svg>
+          射击
+        </button>
+        <button id="reload" aria-label="换弹">
+          <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M8 4h12l-1 10q-1 7-5 14L3 23q4-7 5-11ZM8 9h11M12 13l-3 8m7-8-3 9" /></svg><small id="gunName"></small><strong id="ammo"></strong><span id="mag"></span><b id="reloadText">换弹</b>
+        </button>
+      </section>
+      <button id="pause" aria-label="暂停"><svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 9v14m8-14v14" /></svg><span>Ⅱ</span></button>
       <div id="stick"><i></i></div>
-      <button id="pose">姿态</button><button id="action" hidden>翻越</button>
+      <button id="pose"><svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M17 8a3 3 0 1 0 0-6a3 3 0 1 0 0 6M13 11l-5 8 11 2 4 8M8 19l-1 6-4 3h9M13 11l6 5 8-2" /></svg><span id="poseText">姿态</span></button><button id="action" hidden><svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M12 16a5 5 0 1 0 0-10a5 5 0 1 0 0 10ZM3 26a9 7 0 0 1 18 0M21 6a5 5 0 1 1 0 10m2 3q6 2 6 7" /></svg><span id="actionText">翻越</span></button>
       <div id="scopeview" hidden>
         <div id="targets"></div>
         <div id="reticle">+</div>
+        <svg id="optic" aria-hidden="true" viewBox="0 0 400 400" fill="none" stroke="#121612"><circle cx="200" cy="200" r="198" stroke-width="3"/><path stroke-width=".95" d="M0 200h190m20 0h190M200 0v190m0 20v190"/><path stroke-width="2.8" d="M1 200h120m158 0h120M200 279v120"/><path d="M150 194v12m20-10v8m60-8v8m20-10v12M196 232h8m-10 18h12m-8 16h4"/><circle r="2.3" fill="#ff542d" stroke-width=".6" cx="200" cy="200"/></svg>
+        <svg id="reflex" viewBox="0 0 300 240" aria-hidden="true">
+          <defs>
+            <linearGradient id="gunmetal" x2="0" y2="1">
+              <stop stop-color="#657478"/><stop offset=".14" stop-color="#313b40"/>
+              <stop offset=".55" stop-color="#172129"/><stop offset="1" stop-color="#080e11"/>
+            </linearGradient>
+            <linearGradient id="bronzeGlass" x1=".1" y1="0" x2=".8" y2="1">
+              <stop stop-color="#00d6d2" stop-opacity=".23"/><stop offset=".48" stop-color="#9df7e5" stop-opacity=".02"/>
+              <stop offset="1" stop-color="#c89753" stop-opacity=".14"/>
+            </linearGradient>
+            <g id="owlPost">
+              <path d="M15 75h-8v87h8" stroke="#161e20" stroke-width="3" fill="#293439"/>
+              <path d="M10 80v55" stroke="#30ccb5" stroke-width="3"/>
+              <circle cx="33" cy="202" r="6" fill="#0d1113" stroke="#798287"/>
+              <path d="M30 205l6-6" stroke="#5e696c" stroke-width="2"/>
+            </g>
+          </defs>
+          <g id="hood">
+            <path fill="url(#gunmetal)" stroke="#0a1013" stroke-width="4" d="M54 188H246V226L284 289V364H16V289L54 226Z"/>
+            <path d="M55 225L18 289H282L245 225M24 306H276M24 326H276" stroke="#324046" stroke-width="7" fill="none"/>
+            <path d="M75 236H225L240 252H60Z" fill="#0f1b21" stroke="#647079"/>
+            <path d="M68 248H232L249 267H51Z" fill="#14605e"/><path d="M68 248H232" stroke="#2eaf9e" stroke-width="3"/>
+            <path d="M51 20H249L277 54V174L254 201H46L23 174V54Z" fill="url(#bronzeGlass)" stroke="#0a1114" stroke-width="22" stroke-linejoin="round"/>
+            <path d="M51 20H249L277 54V174L254 201H46L23 174V54Z" fill="none" stroke="url(#gunmetal)" stroke-width="15" stroke-linejoin="round"/>
+            <path d="M17 131V52L47 13H253L283 52V131" stroke="#a2abad" stroke-width="1.3" fill="none"/>
+            <path d="M35 59L55 31H245L265 59" stroke="#a2e7e8" opacity=".4" stroke-width="2" fill="none"/>
+            <path d="M20 180L34 192H266L280 180V213L248 233H52L20 213Z" stroke="#090e10" stroke-width="3" fill="url(#gunmetal)"/>
+            <path d="M65 209H235" stroke="#070e11" stroke-width="7"/>
+            <path d="M74 209H101M199 209H226" stroke="#3ddec4" stroke-width="3"/>
+            <use href="#owlPost"/><use href="#owlPost" transform="translate(300 0) scale(-1 1)"/>
+          </g>
+          <path d="M134 120a16 16 0 0 1 32 0M150 136v7M173 120h6M121 120h6" stroke="#ff4024" stroke-width="1.7" fill="none"/>
+          <circle cx="150" cy="120" r="2.3" fill="#ff3913"/><circle cx="150" cy="120" r=".8" fill="#fff4c4"/>
+        </svg>
         <div id="match"></div>
       </div>
-      <button id="scope">开镜</button>
+      <button id="scope"><svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v8m0 12v8M2 16h8m12 0h8M5 16a11 11 0 1 1 22 0a11 11 0 1 1-22 0 M15.7 16h.6" /></svg><span id="scopeText">开镜</span></button>
       <div id="hint"></div>
       <div id="markers"></div>
     </main>
-    <div id="replay" hidden>站台供电恢复　·　救援车已抵达 <button id="skip">跳过</button></div>
+    <div id="replay" hidden>
+      <span id="replayText">站台供电恢复　·　救援车已抵达</span> <button id="skip">跳过</button>
+    </div>
     <aside id="sheet" class="brief">
-      <span id="version">D01　/　ANDROID　0.5.1α</span>
+      <span id="version">ANDROID　0.7.1α</span>
       <div class="panel">
-        <small>◢◢　LONE FALCON　 /　D01</small>
-        <h1 id="title">末班车</h1>
+        <small
+          ><svg aria-hidden="true" viewBox="0 0 56 32" fill="currentColor">
+            <path d="M0 0h22l6 6 6-6h22L34 18l-3-3 9-9h-5l-7 7-7-7h-5l14 14-2 12-6-13z" /></svg
+          ><strong>孤隼</strong><span id="brand">LONE FALCON</span></small
+        >
+        <div id="kind" hidden><b id="chapter"></b><i></i><span id="missionType"></span></div>
+        <h1 id="title">断线营救</h1>
         <div id="copy">正在启动离线场景…</div>
+        <div id="record" hidden></div>
+        <button hidden id="honours" aria-label="行动勋章">
+          <svg viewBox="0 0 32 32" class="glyph" aria-hidden="true"><path d="M5 3h6l6 9h-6zM27 3h-6l-5 8h6z"/><circle cx="16" cy="21" r="9"/><path d="m16 15 1.8 3.9 4.2.5-3.1 2.9.8 4.2-3.7-2-3.7 2 .8-4.2-3.1-2.9 4.2-.5Z" fill="currentColor" stroke="none"/></svg>
+          勋章 <span id="tally"></span>
+        </button>
+        <section id="medalList" hidden>
+          <article><svg viewBox="0 0 64 76" aria-hidden="true"><path d="M8 3h17l16 24H24ZM56 3H39L23 27h17Z"/><circle cx="32" cy="45" r="23"/><path d="M38 32a13 13 0 1 0 7 21 14 14 0 0 1-7-21Z" fill="currentColor"/></svg></article>
+          <article><svg viewBox="0 0 64 76" aria-hidden="true"><path d="M8 3h17l16 24H24ZM56 3H39L23 27h17Z"/><path d="m32 19 23 13v26L32 72 9 58V32Z"/><circle cx="32" cy="45" r="12"/><path d="M32 27v12m0 12v12M14 45h12m12 0h12"/></svg></article>
+          <article><svg viewBox="0 0 64 76" aria-hidden="true"><path d="M8 3h17l16 24H24ZM56 3H39L23 27h17Z"/><path d="M8 28l24-8 24 8v23L32 71 8 51Z"/><path fill="currentColor" d="M35 31 22 47h9l-2 12 13-17h-9Z"/></svg></article>
+        </section>
+        <section id="outcome" hidden>
+          <div class="arrival"><b>2 / 2</b>维修员已安全撤离</div>
+          <div class="ranks">
+            <span>行动评分<strong><b id="rank"></b><span id="points"></span></strong></span>
+            <span>用时<strong id="duration"></strong></span>
+            <span>获得赏金<strong id="reward"></strong></span>
+          </div>
+          <div class="lineScore" id="bonuses"></div>
+        </section>
         <nav id="choices"></nav>
       </div>
+      <section id="locations" hidden aria-label="选择地图与关卡">
+        <div>地图与关卡 <span>SELECT OPERATION</span></div>
+        <button id="freight">
+          <canvas width="96" height="108"></canvas><span>赤峡货场<em>01　断线营救</em></span>
+        </button>
+        <button id="highway">
+          <svg class="glyph" viewBox="0 0 36 32" aria-hidden="true"><path d="M5 14 9 5h18l4 9 2 3v8H3v-8Zm0 0h26M8 19h4m12 0h4M6 26v3h4v-3m16 0v3h4v-3"/></svg>
+          赤峡公路
+        </button>
+        <button id="station">
+          <canvas width="96" height="108"></canvas><span>黄沙车站<em>训练　末班车</em></span>
+        </button>
+      </section>
+      <canvas id="overview" hidden width="600" height="786"></canvas>
     </aside>
-    <script type="importmap">{"imports":{"three":"./three.js"}}</script>
+    <section id="roster" aria-label="人物近览" hidden>
+      <div class="roster-list">
+        <button id="returnKit">‹　返回整备</button>
+        <div class="roster-label">赤峡货场　 /　 人物近览</div>
+        <button data-actor><span>01</span> 孤隼 <em>救援队员</em></button>
+        <button data-actor><span>02</span> 警卫 <em>货场巡逻</em></button>
+        <button data-actor><span>03</span> 林澜 <em>女工程师</em></button>
+        <button data-actor><span>04</span> 橙衣 <em>维修员</em></button>
+        <button data-actor><span>05</span> 首领 <em>货场指挥官</em></button>
+      </div>
+      <div class="view-tools">
+        <button id="turn">转面</button>
+        <button id="magnify">看全身</button>
+        <button id="demo">演示换弹</button>
+      </div>
+      <span class="view-drag">‹　左右拖动旋转　›</span>
+    </section>
+    <template id="brief-icons"><svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M5 14v12a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V14a9 9 0 0 0-9-9h-4a9 9 0 0 0-9 9ZM12 5V3h8v2M9 27v-9h14v9M12 12h8" /></svg><svg class="glyph" viewBox="0 0 32 32" aria-hidden="true"><path d="M13 3h6l1 4 3 2 4-1 3 5-3 3v2l3 3-3 5-4-1-3 2-1 3h-6l-1-3-3-2-4 1-3-5 3-3v-2l-3-3 3-5 4 1 3-2ZM11 16.5a5 5 0 1 0 10 0a5 5 0 1 0-10 0" /></svg></template>
+    <script type="importmap">
+      { "imports": { "three": "./three.js" } }
+    </script>
     <script src="_framework/blazor.webassembly.js" autostart="false"></script>
     <script type="module">
+      import { landscape } from './landscape.js';
       try {
-        await Blazor.start();
-        await import('./game.js');
+        if (!landscape()) {
+          await Blazor.start();
+          await import('./game.js');
+        }
       } catch (error) {
         document.querySelector('#copy').textContent =
           '启动失败，请检查系统 WebView 和 WebGL 2 支持。' + error;

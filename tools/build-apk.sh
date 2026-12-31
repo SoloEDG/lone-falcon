@@ -5,10 +5,10 @@ export PATH="$HOME/.dotnet:$PATH"
 sdk="${ANDROID_TRIAL_SDK:-$PWD/artifacts/android-tools}"
 bt="${ANDROID_BUILD_TOOLS:-$sdk/android-14}"
 jar="${ANDROID_PLATFORM_JAR:-$sdk/android-35/android.jar}"
-version=0.5.1
-code=6
+version=0.7.1
+code=21
 [[ $# == 0 ]] || { echo "用法：$0" >&2; exit 2; }
-for file in "$bt/aapt2" "$bt/d8" "$bt/zipalign" "$bt/apksigner" "$jar"; do
+for file in "$bt/aapt2" "$bt/aapt" "$bt/d8" "$bt/zipalign" "$bt/apksigner" "$jar"; do
     [[ -f "$file" ]] || { echo "缺少 $file，见 qa/android.md" >&2; exit 1; }
 done
 mkdir -p artifacts
@@ -24,6 +24,18 @@ javac -encoding UTF-8 --release 11 -classpath "$jar" -d "$work/classes" prototyp
 "$bt/aapt2" link -I "$jar" --manifest prototype/android/AndroidManifest.xml --version-name "$version" --version-code "$code" -o "$work/base.apk"
 mv "$work/release/wwwroot" "$work/assets"
 find "$work/assets" \( -name "*.br" -o -name "*.gz" \) -delete
+# Downsample only the published copy. Keep source resolution for future art work.
+if command -v sips >/dev/null; then
+    for asset in goegap skin; do
+        edge=1024
+        if [[ "$asset" == goegap ]]; then edge=2048; fi
+        sips -Z "$edge" -s formatOptions 90 "$work/assets/art/$asset.jpg" --out "$work/$asset.jpg" >/dev/null
+        mv "$work/$asset.jpg" "$work/assets/art/$asset.jpg"
+    done
+else
+    echo "未找到 sips，按原始分辨率打包全景和皮肤纹理。" >&2
+fi
+grep -Fq "ANDROID　${version}α" "$work/assets/index.html" || { echo "简报与 APK 版本不一致" >&2; exit 1; }
 (cd "$work" && zip -q -r base.apk assets && cd dex && zip -q ../base.apk classes.dex)
 "$bt/zipalign" -f 4 "$work/base.apk" "$work/aligned.apk"
 key="$root/lone-falcon.debug.keystore"
